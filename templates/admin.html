@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#133e33" />
+    <title>管理控制台 · OpenBook</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body class="admin-page">
+    <svg class="icon-sprite" aria-hidden="true">
+      <symbol id="a-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h6"/></symbol>
+      <symbol id="a-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+      <symbol id="a-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="a-model" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="12" rx="3"/><path d="M9 3h6M12 3v4M8 12h.01M16 12h.01M9 16h6M3 11H1M23 11h-2"/></symbol>
+      <symbol id="a-convert" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M20 7H8a4 4 0 0 0-4 4"/><path d="m8 21-4-4 4-4M4 17h12a4 4 0 0 0 4-4"/></symbol>
+      <symbol id="a-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.7-.5-1.2.9-1.9-2.1-2.1-1.9.9-1.2-.5-.7-2h-3l-.7 2-1.2.5-1.9-.9L2.6 6.7l.9 1.9L3 9.8l-2 .7v3l2 .7.5 1.2-.9 1.9 2.1 2.1 1.9-.9 1.2.5.7 2h3l.7-2 1.2-.5 1.9.9 2.1-2.1-.9-1.9.5-1.2Z"/></symbol>
+      <symbol id="a-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5-5L12 3.6 8.4 7.2 6.1 4.9a4 4 0 0 0 5 5L4 17l3 3 7.1-7.1a4 4 0 0 0 5-5l-2.3 2.3-3.6-3.6Z"/></symbol>
+      <symbol id="a-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="a-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="a-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="a-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    </svg>
+
+    <div class="admin-shell" id="adminShell" hidden>
+      <aside class="admin-sidebar" id="adminSidebar">
+        <header class="admin-brand-row">
+          <a class="admin-brand" href="/app"><span><svg><use href="#a-book"></use></svg></span><b>OpenBook</b></a>
+          <button class="admin-sidebar-close" id="adminSidebarClose" aria-label="关闭管理菜单"><svg><use href="#a-close"></use></svg></button>
+        </header>
+        <div class="admin-nav-label">控制台</div>
+        <nav class="admin-nav" aria-label="管理控制台导航">
+          <button data-admin-view="overview"><svg><use href="#a-grid"></use></svg><span>概览</span></button>
+          <button data-admin-view="users"><svg><use href="#a-users"></use></svg><span>用户</span></button>
+          <div class="admin-nav-label">系统管理</div>
+          <button data-admin-view="models"><svg><use href="#a-model"></use></svg><span>模型</span></button>
+          <button data-admin-view="conversion"><svg><use href="#a-convert"></use></svg><span>转换</span></button>
+          <button data-admin-view="settings"><svg><use href="#a-settings"></use></svg><span>设置</span></button>
+          <button data-admin-view="advanced"><svg><use href="#a-tools"></use></svg><span>高级</span></button>
+        </nav>
+        <footer class="admin-sidebar-footer">
+          <div class="admin-profile"><span id="adminAvatar">A</span><div><b id="adminName">管理员</b><small>Admin</small></div></div>
+          <a href="/app"><span>返回学习工作台</span><svg><use href="#a-arrow"></use></svg></a>
+          <button id="adminLogout">退出登录</button>
+        </footer>
+      </aside>
+      <button class="admin-sidebar-backdrop" id="adminSidebarBackdrop" aria-label="关闭管理菜单"></button>
+
+      <main class="admin-content">
+        <header class="admin-mobile-header"><button id="adminSidebarOpen" aria-label="打开管理菜单"><svg><use href="#a-menu"></use></svg></button><b>OpenBook 管理控制台</b><a href="/app">工作台</a></header>
+
+        <section class="admin-view" data-view="overview">
+          <header class="admin-page-heading"><div><span class="admin-eyebrow">ADMIN CONSOLE</span><h1>欢迎回来，<span id="adminWelcomeName">管理员</span></h1><p>集中查看账号、内容与系统服务的运行状态。</p></div><span class="admin-secure-badge"><svg><use href="#a-shield"></use></svg>仅管理员可见</span></header>
+          <div class="admin-metric-grid">
+            <article><span class="metric-icon green"><svg><use href="#a-users"></use></svg></span><div><small>用户总数</small><strong id="metricUsers">—</strong><p><b id="metricActiveUsers">—</b> 个账号正常使用</p></div></article>
+            <article><span class="metric-icon coral"><svg><use href="#a-book"></use></svg></span><div><small>知识库</small><strong id="metricKnowledgeBases">—</strong><p>已建立的学习空间</p></div></article>
+            <article><span class="metric-icon blue"><svg><use href="#a-convert"></use></svg></span><div><small>资料总数</small><strong id="metricSources">—</strong><p><b id="metricReadySources">—</b> 份已就绪</p></div></article>
+            <article><span class="metric-icon amber"><svg><use href="#a-model"></use></svg></span><div><small>待处理资料</small><strong id="metricProcessingSources">—</strong><p><b id="metricFailedSources">—</b> 份处理失败</p></div></article>
+          </div>
+          <div class="admin-two-column">
+            <article class="console-card service-overview"><header><div><span class="card-kicker">服务状态</span><h2>核心服务</h2></div><span class="status-dot-label"><i></i>控制台在线</span></header><div class="service-list"><div><span class="service-symbol"><svg><use href="#a-model"></use></svg></span><div><b>AI 学习模型</b><small id="overviewModelName">载入中…</small></div><span class="config-state" id="overviewModelState">—</span></div><div><span class="service-symbol"><svg><use href="#a-convert"></use></svg></span><div><b>文档转换</b><small id="overviewConversionName">载入中…</small></div><span class="config-state" id="overviewConversionState">—</span></div></div></article>
+            <article class="console-card quick-nav"><header><div><span class="card-kicker">快捷入口</span><h2>常用管理</h2></div></header><button data-jump-view="users"><span><b>管理用户</b><small>创建账号、重置密码与停用访问</small></span><svg><use href="#a-arrow"></use></svg></button><button data-jump-view="models"><span><b>检查模型配置</b><small>确认学习模型与连接状态</small></span><svg><use href="#a-arrow"></use></svg></button><button data-jump-view="conversion"><span><b>查看转换服务</b><small>检查 OCR、公式与表格识别配置</small></span><svg><use href="#a-arrow"></use></svg></button></article>
+          </div>
+        </section>
+
+        <section class="admin-view" data-view="users" hidden>
+          <header class="admin-page-heading"><div><span class="admin-eyebrow">ACCESS CONTROL</span><h1>用户管理</h1><p>创建学习账号、停用访问或重置临时密码。</p></div><button class="primary-button" id="createUserButton">＋ 创建用户</button></header>
+          <section class="console-card admin-users-card"><div class="admin-toolbar"><label><span>搜索用户</span><input id="userSearch" placeholder="输入用户名或姓名" autocomplete="off" /></label><span id="userCount">0 位用户</span></div><div class="user-table-wrap"><table class="user-table"><thead><tr><th>用户</th><th>角色</th><th>状态</th><th>首次改密</th><th>创建时间</th><th><span class="sr-only">操作</span></th></tr></thead><tbody id="userTableBody"></tbody></table></div><div class="admin-empty-state" id="userEmpty" hidden>没有找到匹配的用户</div></section>
+        </section>
+
+        <section class="admin-view" data-view="models" hidden>
+          <header class="admin-page-heading"><div><span class="admin-eyebrow">AI RUNTIME</span><h1>模型</h1><p>查看学习助教当前实际使用的模型与生成参数。</p></div><span class="admin-readonly-badge">由环境变量管理</span></header>
+          <div class="settings-layout"><article class="console-card config-hero"><span class="config-hero-icon"><svg><use href="#a-model"></use></svg></span><div><small>当前学习模型</small><h2 id="modelName">—</h2><p id="modelEndpoint">—</p></div><span class="config-state" id="modelState">—</span></article><article class="console-card detail-card"><header><div><span class="card-kicker">生成配置</span><h2>模型参数</h2></div></header><dl class="config-list"><div><dt>服务商</dt><dd id="modelProvider">—</dd></div><div><dt>Temperature</dt><dd id="modelTemperature">—</dd></div><div><dt>Top P</dt><dd id="modelTopP">—</dd></div><div><dt>API 凭证</dt><dd id="modelCredential">—</dd></div></dl></article></div>
+          <aside class="admin-info-note"><svg><use href="#a-shield"></use></svg><div><b>凭证受到保护</b><p>控制台仅返回“已配置 / 未配置”状态，API Token 不会发送到浏览器。修改模型配置后需重启服务生效。</p></div></aside>
+        </section>
+
+        <section class="admin-view" data-view="conversion" hidden>
+          <header class="admin-page-heading"><div><span class="admin-eyebrow">DOCUMENT PIPELINE</span><h1>转换</h1><p>查看上传资料的解析流程、能力与任务概况。</p></div><span class="admin-readonly-badge">安全只读</span></header>
+          <div class="conversion-grid"><article class="console-card conversion-pipeline"><header><div><span class="card-kicker">处理流程</span><h2>资料如何进入知识库</h2></div></header><div class="pipeline-flow"><span><i>01</i><b>安全上传</b><small>校验类型与大小</small></span><em>→</em><span><i>02</i><b>精确解析</b><small>OCR / 公式 / 表格</small></span><em>→</em><span><i>03</i><b>内容清洗</b><small>规范 Markdown</small></span><em>→</em><span><i>04</i><b>学习就绪</b><small>进入知识库上下文</small></span></div></article><article class="console-card detail-card"><header><div><span class="card-kicker">解析服务</span><h2 id="conversionProvider">—</h2></div><span class="config-state" id="conversionState">—</span></header><dl class="config-list"><div><dt>模型版本</dt><dd id="conversionModel">—</dd></div><div><dt>OCR 模式</dt><dd id="conversionOcr">—</dd></div><div><dt>公式识别</dt><dd id="conversionFormula">—</dd></div><div><dt>表格识别</dt><dd id="conversionTable">—</dd></div></dl></article></div>
+          <article class="console-card format-card"><header><div><span class="card-kicker">支持范围</span><h2>文件与内容格式</h2></div></header><div class="format-grid"><span><b>PDF</b><small>OCR 精确解析</small></span><span><b>DOCX</b><small>文档结构提取</small></span><span><b>TXT</b><small>纯文本读取</small></span><span><b>Markdown</b><small>保留内容层级</small></span><span><b>网页链接</b><small>提取可读正文</small></span><span><b>粘贴文本</b><small>直接进入知识库</small></span></div></article>
+        </section>
+
+        <section class="admin-view" data-view="settings" hidden>
+          <header class="admin-page-heading"><div><span class="admin-eyebrow">SYSTEM SETTINGS</span><h1>设置</h1><p>集中检查安全策略、上传限制与数据存储配置。</p></div><span class="admin-readonly-badge">由部署配置管理</span></header>
+          <div class="settings-card-grid"><article class="console-card setting-card"><span class="setting-icon"><svg><use href="#a-shield"></use></svg></span><div><small>身份与会话</small><h2>访问安全</h2><dl class="compact-config"><div><dt>会话有效期</dt><dd id="settingSession">—</dd></div><div><dt>安全 Cookie</dt><dd id="settingCookie">—</dd></div><div><dt>管理员鉴权</dt><dd>前端 + 服务端</dd></div></dl></div></article><article class="console-card setting-card"><span class="setting-icon coral"><svg><use href="#a-book"></use></svg></span><div><small>内容输入</small><h2>上传限制</h2><dl class="compact-config"><div><dt>常规文件</dt><dd id="settingStandardLimit">—</dd></div><div><dt>PDF 文件</dt><dd id="settingPdfLimit">—</dd></div><div><dt>资料隔离</dt><dd>按用户隔离</dd></div></dl></div></article><article class="console-card setting-card"><span class="setting-icon blue"><svg><use href="#a-grid"></use></svg></span><div><small>数据持久化</small><h2>存储</h2><dl class="compact-config"><div><dt>数据库</dt><dd id="settingDatabase">—</dd></div><div><dt>文件目录</dt><dd id="settingStorage">—</dd></div><div><dt>原文件访问</dt><dd>受保护路由</dd></div></dl></div></article></div>
+          <aside class="admin-info-note"><svg><use href="#a-settings"></use></svg><div><b>配置修改方式</b><p>为避免浏览器端误操作或泄露敏感信息，这些系统级设置通过服务器环境变量管理。更新部署配置并重启 OpenBook 后生效。</p></div></aside>
+        </section>
+
+        <section class="admin-view" data-view="advanced" hidden>
+          <header class="admin-page-heading"><div><span class="admin-eyebrow">ADVANCED</span><h1>高级</h1><p>查看系统版本、运行环境与维护状态。</p></div><span class="admin-secure-badge"><svg><use href="#a-shield"></use></svg>高权限区域</span></header>
+          <div class="advanced-grid"><article class="console-card detail-card"><header><div><span class="card-kicker">系统信息</span><h2>OpenBook</h2></div><span class="version-badge" id="systemVersion">—</span></header><dl class="config-list"><div><dt>运行状态</dt><dd><span class="inline-ready"><i></i>正常</span></dd></div><div><dt>数据库引擎</dt><dd id="advancedDatabase">—</dd></div><div><dt>文件存储</dt><dd id="advancedStorage">—</dd></div><div><dt>控制台权限</dt><dd>仅 admin</dd></div></dl></article><article class="console-card maintenance-card"><header><div><span class="card-kicker">维护摘要</span><h2>内容处理状态</h2></div></header><div class="maintenance-stat"><span><small>已就绪</small><b id="advancedReady">—</b></span><span><small>处理中</small><b id="advancedProcessing">—</b></span><span><small>失败</small><b id="advancedFailed">—</b></span></div><p>当前版本会在资料导入时完成解析与内容清洗，不维护独立向量索引，因此无需手动重建。</p></article></div>
+          <div class="admin-warning-note"><span>!</span><div><b>高级区域已锁定为只读</b><p>删除数据、重建内容等不可逆操作不会在此页面提供。需要维护数据库或迁移文件时，请先完成备份并通过服务器工具执行。</p></div></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal" id="userModal" hidden><button class="modal-backdrop" data-close-modal="userModal"></button><section class="modal-dialog small" role="dialog" aria-modal="true" aria-labelledby="createUserTitle"><header><div><span class="stage-kicker">管理员操作</span><h2 id="createUserTitle">创建新用户</h2></div><button class="icon-button" data-close-modal="userModal" aria-label="关闭"><svg><use href="#a-close"></use></svg></button></header><form id="userForm"><label>用户名<input id="newUsername" minlength="3" maxlength="80" pattern="[A-Za-z0-9._-]+" autocomplete="off" required /><small>仅支持字母、数字、点、下划线和连字符</small></label><label>显示名称<input id="newDisplayName" maxlength="120" required /></label><label>角色<select id="newRole"><option value="learner">学习者</option><option value="admin">管理员</option></select></label><footer><button type="button" class="secondary-button" data-close-modal="userModal">取消</button><button type="submit" class="primary-button">创建账号</button></footer></form></section></div>
+    <div class="modal required-modal" id="credentialModal" hidden><div class="modal-backdrop"></div><section class="modal-dialog small" role="dialog" aria-modal="true"><header><div><span class="stage-kicker">只显示一次</span><h2>临时登录信息</h2></div></header><div class="credential-box"><label>用户名<code id="credentialUsername"></code></label><label>临时密码<code id="credentialPassword"></code></label></div><p class="form-intro">请安全地交给用户。首次登录后系统会要求修改密码。</p><footer><button class="primary-button" id="copyCredential">复制并关闭</button></footer></section></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/static/admin.js" defer></script>
+  </body>
+</html>

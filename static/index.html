@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8f5" />
+    <title>OpenBook · 学习工作台</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <svg class="icon-sprite" aria-hidden="true">
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-sources" viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
+      <symbol id="i-learn" viewBox="0 0 24 24"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H20v17H7.5A3.5 3.5 0 0 0 4 22z"/><path d="M4 5.5v13M9 7h7M9 11h5"/></symbol>
+      <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 5h6M9 3v4M6 5H4v16h16V5h-2"/><path d="m8 12 2 2 4-4M8 18h8"/></symbol>
+      <symbol id="i-review" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v2a4 4 0 0 0 4 4h1v5h4v-5h1a4 4 0 0 0 4-4V9a7 7 0 0 0-7-7Z"/><path d="M9 9h.01M15 9h.01M10 13h4"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 15v4h14v-4"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2-2A5 5 0 0 0 12 4l-1 1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1-1"/></symbol>
+      <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 5h16M12 5v14M8 19h8"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20Z"/><path d="M12 9v5M12 18h.01"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.7-.5-1.2.9-1.9-2.1-2.1-1.9.9-1.2-.5-.7-2h-3l-.7 2-1.2.5-1.9-.9L2.6 6.7l.9 1.9L3 9.8l-2 .7v3l2 .7.5 1.2-.9 1.9 2.1 2.1 1.9-.9 1.2.5.7 2h3l.7-2 1.2-.5 1.9.9 2.1-2.1-.9-1.9.5-1.2Z"/></symbol>
+    </svg>
+
+    <div class="workspace-shell" id="workspace" hidden>
+      <aside class="workspace-sidebar" id="sidebar">
+        <header class="brand-row">
+          <a class="brand" href="/app"><span class="brand-mark"><svg><use href="#i-book"></use></svg></span><span><strong>OpenBook</strong><small>学习工作台</small></span></a>
+          <button class="icon-button sidebar-close" id="closeSidebar" aria-label="关闭知识库栏"><svg><use href="#i-close"></use></svg></button>
+        </header>
+
+        <div class="sidebar-section-title"><span>我的知识库</span><button class="icon-button" id="newKnowledgeBase" aria-label="新建知识库"><svg><use href="#i-plus"></use></svg></button></div>
+        <div class="knowledge-list" id="knowledgeList"></div>
+
+        <footer class="sidebar-footer">
+          <a class="admin-link" id="adminLink" href="/admin" hidden><svg><use href="#i-settings"></use></svg><span>管理控制台</span></a>
+          <div class="user-block"><span class="avatar" id="userAvatar">O</span><span><strong id="userName">—</strong><small id="userRole">学习者</small></span><button class="text-button" id="logoutButton">退出</button></div>
+        </footer>
+      </aside>
+      <button class="sidebar-backdrop" id="sidebarBackdrop" aria-label="关闭侧栏"></button>
+
+      <main class="workspace-main">
+        <header class="workspace-header">
+          <button class="icon-button mobile-menu" id="openSidebar" aria-label="打开知识库栏"><svg><use href="#i-menu"></use></svg></button>
+          <div class="workspace-title"><span class="eyebrow">当前知识库</span><h1 id="knowledgeTitle">选择一个知识库</h1><p id="knowledgeDescription">把资料、学习、测评和错题收在一条清晰流程中。</p></div>
+          <div class="workspace-metrics"><span><b id="sourceMetric">0</b> 份资料</span><span><b id="readyMetric">0</b> 已就绪</span></div>
+        </header>
+
+        <nav class="flow-stepper" id="flowStepper" aria-label="学习流程">
+          <button data-step="sources" class="active"><span class="step-index">1</span><svg><use href="#i-sources"></use></svg><span><b>资料</b><small>建立知识基础</small></span></button>
+          <i></i>
+          <button data-step="learn"><span class="step-index">2</span><svg><use href="#i-learn"></use></svg><span><b>学习</b><small>AI 导学与理解</small></span></button>
+          <i></i>
+          <button data-step="assess"><span class="step-index">3</span><svg><use href="#i-test"></use></svg><span><b>测评</b><small>组卷与作答</small></span></button>
+          <i></i>
+          <button data-step="reinforce"><span class="step-index">4</span><svg><use href="#i-review"></use></svg><span><b>巩固</b><small>错题迁移训练</small></span></button>
+        </nav>
+
+        <div class="workspace-content">
+          <section class="empty-workspace" id="emptyWorkspace">
+            <span class="empty-illustration"><svg><use href="#i-book"></use></svg></span>
+            <h2>从一个知识库开始</h2>
+            <p>知识库会把资料、AI 导学、试卷和错题保持在同一个上下文里。</p>
+            <button class="primary-button" id="emptyCreate"><svg><use href="#i-plus"></use></svg>新建知识库</button>
+          </section>
+
+          <div class="learning-layout" id="learningLayout" hidden>
+            <section class="stage-card">
+              <div class="stage-panel" data-panel="sources">
+                <header class="stage-header"><div><span class="stage-kicker">第 1 步</span><h2>准备学习资料</h2><p>添加可信内容，OpenBook 会把它们作为学习与测评的唯一依据。</p></div><button class="primary-button" id="addSourceButton"><svg><use href="#i-plus"></use></svg>添加资料</button></header>
+                <div class="source-summary" id="sourceSummary"></div>
+                <div class="source-list" id="sourceList"></div>
+              </div>
+
+              <div class="stage-panel" data-panel="learn" hidden>
+                <header class="stage-header"><div><span class="stage-kicker">第 2 步</span><h2>建立理解路径</h2><p>从资料生成知识点路径，逐点学习并记录掌握状态。</p></div><button class="primary-button" id="generatePlanButton"><svg><use href="#i-learn"></use></svg>生成学习计划</button></header>
+                <div class="readiness-card" id="learningReadiness"></div>
+                <section class="learning-map-section"><header><div><span class="stage-kicker">教材全貌</span><h3>快速思维导图</h3><p>先看清概念层级、先修关系和应用方向，再进入逐点学习。</p></div><button class="secondary-button" id="generateMapButton">生成思维导图</button></header><div id="learningMap"></div></section>
+                <div class="topic-progress" id="topicProgress"></div>
+                <div class="topic-list" id="topicList"></div>
+              </div>
+
+              <div class="stage-panel" data-panel="assess" hidden>
+                <header class="stage-header"><div><span class="stage-kicker">第 3 步</span><h2>生成学习测评</h2><p>快捷组卷或按知识点配置题型；作答自动保存，答案只在交卷后显示。</p></div><button class="primary-button" id="openExamBuilder"><svg><use href="#i-plus"></use></svg>生成试卷</button></header>
+                <div class="exam-workspace" id="examWorkspace"></div>
+              </div>
+
+              <div class="stage-panel" data-panel="reinforce" hidden>
+                <header class="stage-header"><div><span class="stage-kicker">第 4 步</span><h2>错题强化与迁移</h2><p>看懂两种解法，再用一题更难的新题证明真正掌握。</p></div></header>
+                <section class="reflection-section"><header><div><span class="stage-kicker">元认知复盘</span><h3>从错题改进学习方法</h3><p>根据真实测评和错题表现，发现反复出现的学习模式并制定下一轮方法。</p></div><button class="secondary-button" id="generateReflectionButton">生成学习复盘</button></header><div id="learningReflection"></div></section>
+                <div class="mistake-summary" id="mistakeSummary"></div>
+                <div class="mistake-list" id="mistakeList"></div>
+              </div>
+            </section>
+
+            <aside class="tutor-card">
+              <header><span class="tutor-avatar"><svg><use href="#i-book"></use></svg></span><span><b>AI 学习助教</b><small id="tutorStatus">等待资料</small></span><i></i></header>
+              <div class="tutor-messages" id="tutorMessages"></div>
+              <form class="tutor-composer" id="tutorForm"><textarea id="tutorInput" rows="2" maxlength="24000" placeholder="基于当前资料提问…"></textarea><button type="submit" id="tutorSend" aria-label="发送"><svg><use href="#i-send"></use></svg></button></form>
+              <p class="tutor-note">AI 可能出错，请核对重要内容与来源。</p>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal" id="knowledgeModal" hidden><button class="modal-backdrop" data-close-modal="knowledgeModal"></button><section class="modal-dialog small" role="dialog" aria-modal="true"><header><div><span class="stage-kicker">新学习空间</span><h2>创建知识库</h2></div><button class="icon-button" data-close-modal="knowledgeModal"><svg><use href="#i-close"></use></svg></button></header><form id="knowledgeForm"><label>知识库名称<input id="knowledgeName" maxlength="120" required placeholder="例如：高等数学 · 极限与连续" /></label><label>学习目标或说明<textarea id="knowledgeGoal" maxlength="500" rows="3" placeholder="可选：考试范围、学习目标或资料说明"></textarea></label><footer><button type="button" class="secondary-button" data-close-modal="knowledgeModal">取消</button><button type="submit" class="primary-button">创建并添加资料</button></footer></form></section></div>
+
+    <div class="modal" id="sourceModal" hidden><button class="modal-backdrop" data-close-modal="sourceModal"></button><section class="modal-dialog source-dialog" role="dialog" aria-modal="true"><header><div><span class="stage-kicker">添加到当前知识库</span><h2>选择资料来源</h2></div><button class="icon-button" data-close-modal="sourceModal"><svg><use href="#i-close"></use></svg></button></header><div class="source-tabs"><button data-source-tab="file" class="active"><svg><use href="#i-upload"></use></svg>上传文件</button><button data-source-tab="url"><svg><use href="#i-link"></use></svg>网页链接</button><button data-source-tab="text"><svg><use href="#i-text"></use></svg>粘贴文本</button></div><form id="sourceForm"><div class="source-form-panel" data-source-form="file"><label class="dropzone" for="sourceFile"><input id="sourceFile" type="file" accept=".pdf,.docx,.txt,.md" multiple /><span><svg><use href="#i-upload"></use></svg></span><b>选择 PDF、DOCX、TXT 或 Markdown</b><small>PDF 最大 200 MB；其他文件最大 5 MB</small></label><div class="selected-files" id="selectedFiles"></div></div><div class="source-form-panel" data-source-form="url" hidden><label>网页链接<textarea id="sourceUrls" rows="6" placeholder="每行一个公开网页链接，最多 5 个"></textarea></label></div><div class="source-form-panel" data-source-form="text" hidden><label>资料标题<input id="sourceTextTitle" maxlength="160" placeholder="可选，留空则自动生成" /></label><label>文本内容<textarea id="sourceTextContent" rows="8" maxlength="60000" placeholder="粘贴笔记、文章摘录或课程内容"></textarea></label></div><footer><span id="sourceHint">文件会被安全保存并解析。</span><div><button type="button" class="secondary-button" data-close-modal="sourceModal">取消</button><button type="submit" class="primary-button" id="sourceSubmit">添加资料</button></div></footer></form></section></div>
+
+    <div class="modal" id="examModal" hidden><button class="modal-backdrop" data-close-modal="examModal"></button><section class="modal-dialog exam-dialog" role="dialog" aria-modal="true"><header><div><span class="stage-kicker">基于当前知识库</span><h2>生成一份新试卷</h2></div><button class="icon-button" data-close-modal="examModal"><svg><use href="#i-close"></use></svg></button></header><form id="examForm"><div class="exam-mode-switch"><label><input type="radio" name="examMode" value="quick" checked /><span><b>快捷组卷</b><small>10 题 · 中等 · 20 分钟</small></span></label><label><input type="radio" name="examMode" value="advanced" /><span><b>高级配置</b><small>自选知识点、题型和时长</small></span></label></div><div class="exam-config" id="examAdvanced" hidden><div class="form-grid"><label>难度<select id="examDifficulty"><option value="easy">基础</option><option value="medium" selected>中等</option><option value="hard">困难</option></select></label><label>题目数量<input id="examCount" type="number" min="1" max="50" value="10" /></label><label>时长（分钟）<input id="examDuration" type="number" min="1" max="240" value="20" /></label></div><fieldset><legend>题型</legend><div class="check-grid"><label><input type="checkbox" name="questionType" value="single" checked />单选</label><label><input type="checkbox" name="questionType" value="multiple" checked />多选</label><label><input type="checkbox" name="questionType" value="true_false" checked />判断</label><label><input type="checkbox" name="questionType" value="fill" checked />填空</label><label><input type="checkbox" name="questionType" value="short" checked />简答</label><label><input type="checkbox" name="questionType" value="essay" />论述</label></div></fieldset><fieldset><legend>知识点</legend><div class="check-grid topic-check-grid" id="examTopicOptions"></div></fieldset></div><footer><button type="button" class="secondary-button" data-close-modal="examModal">取消</button><button type="submit" class="primary-button" id="examGenerateSubmit">开始生成</button></footer></form></section></div>
+
+    <div class="modal required-modal" id="passwordModal" hidden><div class="modal-backdrop"></div><section class="modal-dialog small" role="dialog" aria-modal="true"><header><div><span class="stage-kicker">首次登录</span><h2>设置你的新密码</h2></div></header><form id="passwordForm"><p class="form-intro">临时密码只能用于首次登录。新密码至少 10 个字符。</p><label>当前临时密码<input id="currentPassword" type="password" autocomplete="current-password" required /></label><label>新密码<input id="newPassword" type="password" minlength="10" autocomplete="new-password" required /></label><footer><button type="submit" class="primary-button">保存并进入工作台</button></footer></form></section></div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

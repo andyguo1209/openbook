@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="theme-color" content="#173f35"/><title>登录 · OpenBook</title><link rel="stylesheet" href="/static/styles.css"/></head>
+  <body class="auth-page">
+    <main class="auth-shell">
+      <section class="auth-story"><a class="auth-brand" href="/login"><span>O</span><strong>OpenBook</strong></a><div><span class="auth-kicker">CONTEXT LEARNING</span><h1>从资料开始，<br/>走完真正的学习闭环。</h1><p>资料、导学、测评、错题，在同一个知识库中持续积累。</p><div class="auth-flow"><span>01 资料</span><i></i><span>02 学习</span><i></i><span>03 测评</span><i></i><span>04 巩固</span></div></div><small>OpenBook · 让学习过程清晰可见</small></section>
+      <section class="auth-form-card"><div class="auth-form-inner"><span class="stage-kicker">欢迎回来</span><h2>登录学习工作台</h2><p>使用管理员为你创建的账号。</p><form id="loginForm"><label>用户名<input id="username" autocomplete="username" minlength="3" required placeholder="输入用户名"/></label><label>密码<input id="password" type="password" autocomplete="current-password" required placeholder="输入密码"/></label><p class="form-error" id="loginError" hidden></p><button class="primary-button auth-submit" type="submit">登录</button></form><div class="auth-help"><span></span><p>没有账号或忘记密码？<br/>请联系系统管理员。</p><span></span></div></div></section>
+    </main>
+    <script src="/static/login.js" defer></script>
+  </body>
+</html>
