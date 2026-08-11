@@ -7,6 +7,7 @@ import { NotebookHeader } from '../components/NotebookHeader'
 import { SourcesColumn } from '../components/SourcesColumn'
 import { NotesColumn } from '../components/NotesColumn'
 import { ChatColumn } from '../components/ChatColumn'
+import { LearningWorkspace } from '@/components/learning/LearningWorkspace'
 import { useNotebook } from '@/lib/hooks/use-notebooks'
 import { useNotebookSources } from '@/lib/hooks/use-sources'
 import { useNotes } from '@/lib/hooks/use-notes'
@@ -16,7 +17,7 @@ import { useTranslation } from '@/lib/hooks/use-translation'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { FileText, StickyNote, MessageSquare, ArrowUpRight } from 'lucide-react'
+import { FileText, StickyNote, MessageSquare, ArrowUpRight, BookOpen, BrainCircuit } from 'lucide-react'
 import {
   applyBulkSourceContext,
   applyBulkNoteContext,
@@ -56,6 +57,7 @@ export default function NotebookPage() {
   // Mobile tab state (Sources, Notes, or Chat)
   const [mobileActiveTab, setMobileActiveTab] = useState<'sources' | 'notes' | 'chat'>('chat')
   const [contextPanel, setContextPanel] = useState<'sources' | 'notes' | null>(null)
+  const [workspaceMode, setWorkspaceMode] = useState<'research' | 'learning'>('research')
 
   // Context selection state
   const [contextSelections, setContextSelections] = useState<ContextSelections>({
@@ -154,9 +156,43 @@ export default function NotebookPage() {
       <div className="notebook-workspace flex min-h-0 flex-1 flex-col">
         <div className="flex-shrink-0 px-7 pt-6 lg:px-10 lg:pt-7">
           <NotebookHeader notebook={notebook} />
+          <div className="mt-4 inline-flex rounded-xl border border-border/70 bg-muted/50 p-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={workspaceMode === 'research' ? 'default' : 'ghost'}
+              onClick={() => setWorkspaceMode('research')}
+              className="gap-2 rounded-lg"
+            >
+              <BrainCircuit className="size-4" />
+              {t('learning.modeResearch')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={workspaceMode === 'learning' ? 'default' : 'ghost'}
+              onClick={() => {
+                setContextPanel(null)
+                setWorkspaceMode('learning')
+              }}
+              className="gap-2 rounded-lg"
+            >
+              <BookOpen className="size-4" />
+              {t('learning.modeLearning')}
+            </Button>
+          </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-x-auto px-7 pb-6 pt-5 lg:px-10">
+        {workspaceMode === 'learning' ? (
+          <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6 pt-5 lg:px-10">
+            <LearningWorkspace
+              notebookId={notebookId}
+              sourceCount={notebook.source_count ?? sources.length}
+              onOpenResearch={() => setWorkspaceMode('research')}
+            />
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col overflow-x-auto px-7 pb-6 pt-5 lg:px-10">
           {/* Mobile: Tabbed interface - only render on mobile to avoid double-mounting */}
           {!isDesktop && (
             <>
@@ -288,10 +324,11 @@ export default function NotebookPage() {
               />
             </div>
           </div>
-        </div>
+          </div>
+        )}
       </div>
 
-      <Dialog open={contextPanel !== null} onOpenChange={(open) => !open && setContextPanel(null)}>
+      <Dialog open={workspaceMode === 'research' && contextPanel !== null} onOpenChange={(open) => !open && setContextPanel(null)}>
         <DialogContent className="left-auto right-4 top-4 h-[calc(100vh-2rem)] w-[min(460px,calc(100vw-2rem))] max-w-[460px] translate-x-0 translate-y-0 gap-0 rounded-2xl border-border/70 bg-background/95 p-3 shadow-overlay backdrop-blur-xl sm:max-w-[460px]">
           <DialogTitle className="sr-only">
             {contextPanel === 'sources' ? t('navigation.sources') : t('common.notes')}

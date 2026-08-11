@@ -9,6 +9,99 @@ export interface NotebookResponse {
   note_count: number
 }
 
+export type LearningStep = 'sources' | 'learn' | 'assess' | 'reinforce'
+export type LearningTopicStatus = 'not_started' | 'learning' | 'needs_review' | 'mastered'
+export type LearningQuestionType = 'single_choice' | 'multiple_choice' | 'true_false' | 'fill_blank' | 'short_answer' | 'essay'
+
+export interface LearningTopic {
+  id: string
+  notebook: string
+  title: string
+  summary: string
+  source_titles: string[]
+  status: LearningTopicStatus
+  position: number
+}
+
+export interface LearningMap {
+  id: string
+  summary: string
+  nodes: Array<{ id: string; title: string; summary: string; level: number; topic_title?: string }>
+  edges: Array<{ source: string; target: string; relationship: string }>
+  strategies: string[]
+}
+
+export interface LearningExam {
+  id: string
+  notebook: string
+  title: string
+  status: 'draft' | 'in_progress' | 'submitted'
+  config: Record<string, unknown>
+  total_points: number
+  score: number | null
+  submitted_at?: string | null
+  created?: string | null
+}
+
+export interface LearningQuestion {
+  id: string
+  position: number
+  type: LearningQuestionType
+  topic: string
+  difficulty: 'easy' | 'medium' | 'hard'
+  prompt: string
+  options: string[]
+  points: number
+  source_title?: string | null
+  answer?: unknown
+  rubric?: Array<Record<string, unknown>>
+  explanation?: string
+}
+
+export interface LearningAnswerState {
+  response: unknown
+  is_correct: boolean | null
+  score: number | null
+  feedback: string | null
+}
+
+export interface LearningMistake {
+  id: string
+  topic_title: string
+  question_type: string
+  prompt: string
+  correct_answer: unknown
+  user_answer: unknown
+  analysis: string
+  solution_one: string
+  solution_two: string
+  reinforcement_question: Record<string, unknown>
+  status: 'needs_review' | 'mastered'
+  reinforcement_attempts: number
+}
+
+export interface LearningReflection {
+  id: string
+  evidence: string[]
+  patterns: Array<{ title: string; detail: string; evidence: string }>
+  techniques: Array<{ title: string; when: string; how: string }>
+  action_plan: Array<{ step: string; timing: string; success_metric: string }>
+}
+
+export interface LearningOverview {
+  topics: LearningTopic[]
+  learning_map: LearningMap | null
+  exams: LearningExam[]
+  mistakes: LearningMistake[]
+  reflection: LearningReflection | null
+}
+
+export interface LearningExamDetail {
+  exam: LearningExam
+  questions: LearningQuestion[]
+  answers: Record<string, LearningAnswerState>
+}
+
 export interface NoteResponse {
   id: string
   title: string | null
