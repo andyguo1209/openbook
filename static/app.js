@@ -335,13 +335,14 @@ function renderLearningPlan() {
   button.disabled = !ready || state.generatingPlan || Boolean(state.topics.length);
   button.textContent = state.generatingPlan ? "正在生成…" : state.topics.length ? "学习计划已生成" : "生成学习计划";
   if (!state.topics.length) {
-    elements.topicProgress.replaceChildren();
+    elements.topicProgress.replaceChildren(); elements.topicProgress.hidden = true;
     elements.topicList.replaceChildren();
     const empty = document.createElement("div"); empty.className = "domain-empty"; empty.append(icon("#i-learn"));
     const title = document.createElement("h3"); title.textContent = ready ? "把资料变成可执行的学习路径" : "资料就绪后生成学习计划";
     const copy = document.createElement("p"); copy.textContent = ready ? "AI 会从资料提取知识点、摘要和出处，并按建议顺序排列。" : "当前没有可用资料。";
     empty.append(title, copy); elements.topicList.append(empty); return;
   }
+  elements.topicProgress.hidden = false;
   const mastered = state.topics.filter((item) => item.status === "mastered").length;
   const reviewing = state.topics.filter((item) => item.status === "needs_review").length;
   elements.topicProgress.replaceChildren();
