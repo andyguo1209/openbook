@@ -14,6 +14,13 @@ from .embedding_commands import (
     embed_source_command,
     rebuild_embeddings_command,
 )
+from .learning_commands import (
+    generate_learning_exam_command,
+    generate_learning_map_command,
+    generate_learning_plan_command,
+    generate_learning_reflection_command,
+    grade_learning_exam_command,
+)
 from .podcast_commands import generate_podcast_command
 from .source_commands import process_source_command
 
@@ -25,5 +32,10 @@ __all__ = [
     "rebuild_embeddings_command",
     # Other commands
     "generate_podcast_command",
+    "generate_learning_plan_command",
+    "generate_learning_map_command",
+    "generate_learning_exam_command",
+    "grade_learning_exam_command",
+    "generate_learning_reflection_command",
     "process_source_command",
 ]
