@@ -881,7 +881,7 @@ Async job submission (source processing, podcast generation) prevents request ti
 - **Environment**: Secure .env file with API keys
 - **SSL/TLS**: Reverse proxy (Nginx, CloudFlare)
 - **Rate Limiting**: Add at proxy layer
-- **Auth**: Replace PasswordAuthMiddleware with OAuth/JWT
+- **Auth**: Local accounts and revocable sessions; optionally add OAuth/OIDC for centralized identity
 - **Monitoring**: Log aggregation (CloudWatch, DataDog, etc)
 
 ---

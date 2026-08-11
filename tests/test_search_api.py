@@ -65,7 +65,35 @@ class TestTextSearchHighlightOverflowFallback:
             result = await notebook_module.text_search("hello", 10)
 
         assert result == [{"id": "source:1"}]
-        mock_vector.assert_awaited_once_with("hello", 10, True, True)
+        mock_vector.assert_awaited_once_with("hello", 10, True, True, owner=None)
+
+    @pytest.mark.asyncio
+    async def test_search_results_are_filtered_to_the_active_owner(self):
+        from open_notebook.database.repository import ensure_record_id
+        from open_notebook.domain import notebook as notebook_module
+
+        results = [
+            {"id": "source:mine", "parent_id": "source:mine"},
+            {"id": "source:other", "parent_id": "source:other"},
+            {"id": "note:mine", "parent_id": "note:mine"},
+        ]
+        with patch.object(
+            notebook_module,
+            "repo_query",
+            new_callable=AsyncMock,
+            side_effect=[
+                [ensure_record_id("source:mine")],
+                [ensure_record_id("note:mine")],
+            ],
+        ):
+            filtered = await notebook_module._filter_search_results_by_owner(
+                results, "app_user:mine"
+            )
+
+        assert [str(result["id"]) for result in filtered] == [
+            "source:mine",
+            "note:mine",
+        ]
 
     @pytest.mark.asyncio
     async def test_position_overflow_raises_when_vector_also_fails(self):

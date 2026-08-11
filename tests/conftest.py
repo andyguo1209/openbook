@@ -9,9 +9,8 @@ import os
 import sys
 from pathlib import Path
 
-# Ensure password auth is disabled for tests BEFORE any imports
-# The PasswordAuthMiddleware skips auth when this env var is not set
-# Set to empty string instead of deleting to prevent it from being reloaded
+# Ensure account auth is disabled for tests BEFORE any imports.
+os.environ.setdefault("OPEN_NOTEBOOK_AUTH_MODE", "disabled")
 os.environ["OPEN_NOTEBOOK_PASSWORD"] = ""
 
 # Load environment variables from .env file

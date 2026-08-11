@@ -1,9 +1,12 @@
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
 
+from api.auth import optional_current_user, require_record_owner
 from api.models import NoteCreate, NoteResponse, NoteUpdate
+from open_notebook.auth_service import AuthUser
+from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import Note
 from open_notebook.exceptions import (
     InvalidInputError,
@@ -17,6 +20,7 @@ router = APIRouter()
 @router.get("/notes", response_model=List[NoteResponse])
 async def get_notes(
     notebook_id: Optional[str] = Query(None, description="Filter by notebook ID"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Get all notes with optional notebook filtering."""
     try:
@@ -25,10 +29,19 @@ async def get_notes(
             from open_notebook.domain.notebook import Notebook
 
             notebook = await Notebook.get(notebook_id)
+            require_record_owner(notebook, user)
             notes = await notebook.get_notes()
+            if user:
+                notes = [note for note in notes if note.owner == user.id]
         else:
-            # Get all notes
-            notes = await Note.get_all(order_by="updated desc")
+            if user:
+                rows = await repo_query(
+                    "SELECT * FROM note WHERE owner = $owner ORDER BY updated DESC",
+                    {"owner": ensure_record_id(user.id)},
+                )
+                notes = [Note(**row) for row in rows]
+            else:
+                notes = await Note.get_all()
 
         return [
             NoteResponse(
@@ -53,7 +66,10 @@ async def get_notes(
 
 
 @router.post("/notes", response_model=NoteResponse)
-async def create_note(note_data: NoteCreate):
+async def create_note(
+    note_data: NoteCreate,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Create a new note."""
     try:
         # Auto-generate title if not provided and it's an AI note
@@ -85,6 +101,7 @@ async def create_note(note_data: NoteCreate):
             title=title,
             content=note_data.content,
             note_type=note_type,
+            owner=user.id if user else None,
         )
         command_id = await new_note.save()
 
@@ -93,7 +110,8 @@ async def create_note(note_data: NoteCreate):
             from open_notebook.domain.notebook import Notebook
 
             # Verify the notebook exists (raises NotFoundError -> 404)
-            await Notebook.get(note_data.notebook_id)
+            notebook = await Notebook.get(note_data.notebook_id)
+            require_record_owner(notebook, user)
             await new_note.add_to_notebook(note_data.notebook_id)
 
         return NoteResponse(
@@ -119,10 +137,14 @@ async def create_note(note_data: NoteCreate):
 
 
 @router.get("/notes/{note_id}", response_model=NoteResponse)
-async def get_note(note_id: str):
+async def get_note(
+    note_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get a specific note by ID."""
     try:
         note = await Note.get(note_id)
+        require_record_owner(note, user)
 
         return NoteResponse(
             id=note.id or "",
@@ -144,10 +166,15 @@ async def get_note(note_id: str):
 
 
 @router.put("/notes/{note_id}", response_model=NoteResponse)
-async def update_note(note_id: str, note_update: NoteUpdate):
+async def update_note(
+    note_id: str,
+    note_update: NoteUpdate,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Update a note."""
     try:
         note = await Note.get(note_id)
+        require_record_owner(note, user)
 
         # Update only provided fields
         if note_update.title is not None:
@@ -187,10 +214,14 @@ async def update_note(note_id: str, note_update: NoteUpdate):
 
 
 @router.delete("/notes/{note_id}")
-async def delete_note(note_id: str):
+async def delete_note(
+    note_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Delete a note."""
     try:
         note = await Note.get(note_id)
+        require_record_owner(note, user)
 
         await note.delete()
 

@@ -142,11 +142,11 @@ Never pass user-provided file paths directly to file reading or content extracti
 
 ### Authentication
 
-Open Notebook currently uses simple password-based middleware (`PasswordAuthMiddleware`). This is suitable for single-user self-hosted deployments but should be hardened for production:
+Open Notebook uses local accounts with revocable opaque bearer sessions. This is suitable for self-hosted deployments when paired with normal production hardening:
 
-- Set `OPEN_NOTEBOOK_PASSWORD` explicitly - there is no hardcoded default password; if it's unset, auth is fully disabled (all requests pass through unchecked)
+- Set `OPEN_NOTEBOOK_PASSWORD` to bootstrap the first administrator, or set `OPEN_NOTEBOOK_AUTH_MODE=accounts` after accounts exist
 - Change the default encryption key (`OPEN_NOTEBOOK_ENCRYPTION_KEY`)
-- Consider deploying behind a reverse proxy with proper authentication (OAuth, OIDC)
+- Use HTTPS and consider an OAuth/OIDC reverse proxy when centralized identity is required
 
 ### CORS
 

@@ -18,6 +18,7 @@ from loguru import logger
 from pydantic import ValidationError
 from surreal_commands import execute_command_sync, submit_command
 
+from api.auth import optional_current_user, require_record_owner
 from api.command_service import CommandService
 from api.credentials_service import validate_url
 from api.models import (
@@ -32,6 +33,7 @@ from api.models import (
     SourceUpdate,
 )
 from commands.source_commands import SourceProcessingInput
+from open_notebook.auth_service import AuthUser
 from open_notebook.config import UPLOADS_FOLDER
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import Asset, Notebook, Source
@@ -266,6 +268,7 @@ async def get_sources(
         description="Field to sort by (type, title, created, updated, insights_count, or embedded)",
     ),
     sort_order: str = Query("desc", description="Sort order (asc or desc)"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Get sources with pagination and sorting support."""
     try:
@@ -294,6 +297,7 @@ async def get_sources(
         if notebook_id:
             # Verify notebook exists first
             notebook = await Notebook.get(notebook_id)
+            require_record_owner(notebook, user)
             if not notebook:
                 raise HTTPException(status_code=404, detail="Notebook not found")
 
@@ -301,6 +305,10 @@ async def get_sources(
             params["notebook_id"] = ensure_record_id(notebook_id)
         else:
             from_clause = "source"
+
+        owner_filter = "WHERE owner = $owner" if user else ""
+        if user:
+            params["owner"] = ensure_record_id(user.id)
 
         # Query sources - include command field with FETCH
         query = f"""
@@ -310,6 +318,7 @@ async def get_sources(
             (SELECT VALUE count() FROM source_insight WHERE source = $parent.id GROUP ALL)[0].count OR 0 AS insights_count,
             (SELECT VALUE id FROM source_embedding WHERE source = $parent.id LIMIT 1) != [] AS embedded
             FROM {from_clause}
+            {owner_filter}
             {order_clause}
             LIMIT $limit START $offset
             FETCH command
@@ -481,6 +490,7 @@ async def _create_source_async_path(
     content_state: dict[str, Any],
     transformation_ids: List[str],
     file_path: Optional[str],
+    owner_id: Optional[str],
 ) -> SourceResponse:
     """ASYNC PATH: Create source record first, then queue command."""
     logger.info("Using async processing path")
@@ -498,6 +508,7 @@ async def _create_source_async_path(
         title=source_data.title or "Processing...",
         topics=[],
         asset=source_asset,
+        owner=owner_id,
     )
     await source.save()
 
@@ -567,6 +578,7 @@ async def _create_source_sync_path(
     source_data: SourceCreate,
     content_state: dict[str, Any],
     transformation_ids: List[str],
+    owner_id: Optional[str],
 ) -> SourceResponse:
     """SYNC PATH: Execute synchronously using execute_command_sync."""
     logger.info("Using sync processing path")
@@ -579,6 +591,7 @@ async def _create_source_sync_path(
         source = Source(
             title=source_data.title or "Processing...",
             topics=[],
+            owner=owner_id,
         )
         await source.save()
 
@@ -641,6 +654,7 @@ async def create_source(
     form_data: tuple[SourceCreate, Optional[UploadFile]] = Depends(
         parse_source_form_data
     ),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Create a new source with support for both JSON and multipart form data."""
     source_data, upload_file = form_data
@@ -652,6 +666,7 @@ async def create_source(
         # Verify all specified notebooks exist (backward compatibility support)
         for notebook_id in source_data.notebooks or []:
             notebook = await Notebook.get(notebook_id)
+            require_record_owner(notebook, user)
             if not notebook:
                 raise HTTPException(
                     status_code=404, detail=f"Notebook {notebook_id} not found"
@@ -680,10 +695,17 @@ async def create_source(
         # Branch based on processing mode
         if source_data.async_processing:
             return await _create_source_async_path(
-                source_data, content_state, transformation_ids, file_path
+                source_data,
+                content_state,
+                transformation_ids,
+                file_path,
+                user.id if user else None,
             )
         return await _create_source_sync_path(
-            source_data, content_state, transformation_ids
+            source_data,
+            content_state,
+            transformation_ids,
+            user.id if user else None,
         )
 
     except HTTPException:
@@ -706,15 +728,21 @@ async def create_source(
 
 
 @router.post("/sources/json", response_model=SourceResponse)
-async def create_source_json(source_data: SourceCreate):
+async def create_source_json(
+    source_data: SourceCreate,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Create a new source using JSON payload (legacy endpoint for backward compatibility)."""
     # Convert to form data format and call main endpoint
     form_data = (source_data, None)
-    return await create_source(form_data)
+    return await create_source(form_data, user)
 
 
-async def _resolve_source_file(source_id: str) -> tuple[str, str]:
+async def _resolve_source_file(
+    source_id: str, user: AuthUser | None = None
+) -> tuple[str, str]:
     source = await Source.get(source_id)
+    require_record_owner(source, user)
     if not source:
         raise HTTPException(status_code=404, detail="Source not found")
 
@@ -753,10 +781,14 @@ def _is_source_file_available(source: Source) -> Optional[bool]:
 
 
 @router.get("/sources/{source_id}", response_model=SourceResponse)
-async def get_source(source_id: str):
+async def get_source(
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get a specific source by ID."""
     try:
         source = await Source.get(source_id)
+        require_record_owner(source, user)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 
@@ -807,10 +839,13 @@ async def get_source(source_id: str):
 
 
 @router.head("/sources/{source_id}/download")
-async def check_source_file(source_id: str):
+async def check_source_file(
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Check if a source has a downloadable file."""
     try:
-        await _resolve_source_file(source_id)
+        await _resolve_source_file(source_id, user)
         return Response(status_code=200)
     except HTTPException:
         raise
@@ -822,10 +857,13 @@ async def check_source_file(source_id: str):
 
 
 @router.get("/sources/{source_id}/download")
-async def download_source_file(source_id: str):
+async def download_source_file(
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Download the original file associated with an uploaded source."""
     try:
-        resolved_path, filename = await _resolve_source_file(source_id)
+        resolved_path, filename = await _resolve_source_file(source_id, user)
         return FileResponse(
             path=resolved_path,
             filename=filename,
@@ -841,11 +879,15 @@ async def download_source_file(source_id: str):
 
 
 @router.get("/sources/{source_id}/status", response_model=SourceStatusResponse)
-async def get_source_status(source_id: str):
+async def get_source_status(
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get processing status for a source."""
     try:
         # First, verify source exists
         source = await Source.get(source_id)
+        require_record_owner(source, user)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 
@@ -903,10 +945,15 @@ async def get_source_status(source_id: str):
 
 
 @router.put("/sources/{source_id}", response_model=SourceResponse)
-async def update_source(source_id: str, source_update: SourceUpdate):
+async def update_source(
+    source_id: str,
+    source_update: SourceUpdate,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Update a source."""
     try:
         source = await Source.get(source_id)
+        require_record_owner(source, user)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 
@@ -932,11 +979,15 @@ async def update_source(source_id: str, source_update: SourceUpdate):
 
 
 @router.post("/sources/{source_id}/retry", response_model=SourceResponse)
-async def retry_source_processing(source_id: str):
+async def retry_source_processing(
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Retry processing for a failed or stuck source."""
     try:
         # First, verify source exists
         source = await Source.get(source_id)
+        require_record_owner(source, user)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 
@@ -1053,10 +1104,14 @@ async def retry_source_processing(source_id: str):
 
 
 @router.delete("/sources/{source_id}")
-async def delete_source(source_id: str):
+async def delete_source(
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Delete a source."""
     try:
         source = await Source.get(source_id)
+        require_record_owner(source, user)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 
@@ -1073,10 +1128,14 @@ async def delete_source(source_id: str):
 
 
 @router.get("/sources/{source_id}/insights", response_model=List[SourceInsightResponse])
-async def get_source_insights(source_id: str):
+async def get_source_insights(
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get all insights for a specific source."""
     try:
         source = await Source.get(source_id)
+        require_record_owner(source, user)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 
@@ -1106,7 +1165,11 @@ async def get_source_insights(source_id: str):
     response_model=InsightCreationResponse,
     status_code=202,
 )
-async def create_source_insight(source_id: str, request: CreateSourceInsightRequest):
+async def create_source_insight(
+    source_id: str,
+    request: CreateSourceInsightRequest,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """
     Start insight generation for a source by running a transformation.
 
@@ -1117,6 +1180,7 @@ async def create_source_insight(source_id: str, request: CreateSourceInsightRequ
     try:
         # Validate source exists
         source = await Source.get(source_id)
+        require_record_owner(source, user)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 

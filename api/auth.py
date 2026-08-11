@@ -1,82 +1,74 @@
-import secrets
+"""Authentication middleware and route dependencies."""
+
+from __future__ import annotations
+
 from typing import Optional
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp
 
-from open_notebook.utils.encryption import get_secret_from_env
+from open_notebook.auth_service import AuthUser, auth_enabled, authenticate_token
 
 
-class PasswordAuthMiddleware(BaseHTTPMiddleware):
-    """
-    Middleware to check password authentication for all API requests.
-    Auth is fully disabled (no hardcoded default password) if
-    OPEN_NOTEBOOK_PASSWORD is not set.
-    Supports Docker secrets via OPEN_NOTEBOOK_PASSWORD_FILE.
-    """
+def bearer_token(request: Request) -> str | None:
+    header = request.headers.get("Authorization", "")
+    scheme, _, token = header.partition(" ")
+    return token if scheme.lower() == "bearer" and token else None
+
+
+def current_user(request: Request) -> AuthUser:
+    user = getattr(request.state, "current_user", None)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return user
+
+
+def optional_current_user(request: Request) -> AuthUser | None:
+    return getattr(request.state, "current_user", None)
+
+
+def require_record_owner(record: object, user: AuthUser | None) -> None:
+    """Return not-found across tenant boundaries to avoid ID disclosure."""
+    if user is None:
+        return
+    owner = getattr(record, "owner", None)
+    if str(owner) != user.id:
+        raise HTTPException(status_code=404, detail="Record not found")
+
+
+def admin_user(request: Request) -> AuthUser:
+    user = current_user(request)
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Administrator access required")
+    return user
+
+
+class AccountAuthMiddleware(BaseHTTPMiddleware):
+    """Validate revocable user sessions while preserving no-auth local mode."""
 
     def __init__(
         self, app: ASGIApp, excluded_paths: Optional[list[str]] = None
     ) -> None:
         super().__init__(app)
-        self.password = get_secret_from_env("OPEN_NOTEBOOK_PASSWORD")
-        self.excluded_paths: list[str] = excluded_paths or [
-            "/",
-            "/health",
-            "/docs",
-            "/openapi.json",
-            "/redoc",
-        ]
+        self.excluded_paths = excluded_paths or []
 
     async def dispatch(
         self, request: Request, call_next: RequestResponseEndpoint
     ) -> Response:
-        # Skip authentication if no password is set
-        if not self.password:
+        if request.method == "OPTIONS" or request.url.path in self.excluded_paths:
             return await call_next(request)
-
-        # Skip authentication for excluded paths
-        if request.url.path in self.excluded_paths:
+        if not await auth_enabled():
+            request.state.current_user = None
             return await call_next(request)
-
-        # Skip authentication for CORS preflight requests (OPTIONS)
-        if request.method == "OPTIONS":
-            return await call_next(request)
-
-        # Check authorization header
-        auth_header = request.headers.get("Authorization")
-
-        if not auth_header:
+        token = bearer_token(request)
+        user = await authenticate_token(token) if token else None
+        if not user:
             return JSONResponse(
                 status_code=401,
-                content={"detail": "Missing authorization header"},
+                content={"detail": "Invalid or expired session"},
                 headers={"WWW-Authenticate": "Bearer"},
             )
-
-        # Expected format: "Bearer {password}"
-        try:
-            scheme, credentials = auth_header.split(" ", 1)
-            if scheme.lower() != "bearer":
-                raise ValueError("Invalid authentication scheme")
-        except ValueError:
-            return JSONResponse(
-                status_code=401,
-                content={"detail": "Invalid authorization header format"},
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-        # Check password (constant-time to avoid a timing side-channel)
-        if not secrets.compare_digest(
-            credentials.encode("utf-8"), self.password.encode("utf-8")
-        ):
-            return JSONResponse(
-                status_code=401,
-                content={"detail": "Invalid password"},
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-        # Password is correct, proceed with the request
-        response = await call_next(request)
-        return response
+        request.state.current_user = user
+        return await call_next(request)

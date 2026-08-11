@@ -2,13 +2,14 @@ import asyncio
 import json
 from typing import AsyncGenerator, List, Optional
 
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from api.auth import optional_current_user, require_record_owner
 from api.routers._chat_shared import (
     ChatMessage,
     SuccessResponse,
@@ -16,6 +17,7 @@ from api.routers._chat_shared import (
     get_source_or_404,
     get_verified_source_session,
 )
+from open_notebook.auth_service import AuthUser
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import ChatSession
 from open_notebook.exceptions import (
@@ -86,16 +88,19 @@ class SendMessageRequest(BaseModel):
 async def create_source_chat_session(
     request: CreateSourceChatSessionRequest,
     source_id: str = Path(..., description="Source ID"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Create a new chat session for a source."""
     try:
         # Verify source exists (normalizes the ID and 404s if missing)
-        full_source_id, _source = await get_source_or_404(source_id)
+        full_source_id, source = await get_source_or_404(source_id)
+        require_record_owner(source, user)
 
         # Create new session with model_override support
         session = ChatSession(
             title=request.title or f"Source Chat {asyncio.get_event_loop().time():.0f}",
             model_override=request.model_override,
+            owner=user.id if user else None,
         )
         await session.save()
 
@@ -127,11 +132,15 @@ async def create_source_chat_session(
 @router.get(
     "/sources/{source_id}/chat/sessions", response_model=List[SourceChatSessionResponse]
 )
-async def get_source_chat_sessions(source_id: str = Path(..., description="Source ID")):
+async def get_source_chat_sessions(
+    source_id: str = Path(..., description="Source ID"),
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get all chat sessions for a source."""
     try:
         # Verify source exists (normalizes the ID and 404s if missing)
-        full_source_id, _source = await get_source_or_404(source_id)
+        full_source_id, source = await get_source_or_404(source_id)
+        require_record_owner(source, user)
 
         # Get sessions that refer to this source - first get relations, then sessions
         relations = await repo_query(
@@ -150,6 +159,8 @@ async def get_source_chat_sessions(source_id: str = Path(..., description="Sourc
                 )
                 if session_result and len(session_result) > 0:
                     session_data = session_result[0]
+                    if user and str(session_data.get("owner")) != user.id:
+                        continue
 
                     # Get message count from LangGraph state
                     msg_count = await get_session_message_count(
@@ -191,13 +202,16 @@ async def get_source_chat_sessions(source_id: str = Path(..., description="Sourc
 async def get_source_chat_session(
     source_id: str = Path(..., description="Source ID"),
     session_id: str = Path(..., description="Session ID"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Get a specific source chat session with its messages."""
     try:
         # Verify source + session exist and are related (404s otherwise)
-        _full_source_id, _source, full_session_id, session = (
+        _full_source_id, source, full_session_id, session = (
             await get_verified_source_session(source_id, session_id)
         )
+        require_record_owner(source, user)
+        require_record_owner(session, user)
 
         # Get session state from LangGraph to retrieve messages
         # Use sync get_state() in a thread since SqliteSaver doesn't support async
@@ -256,13 +270,16 @@ async def update_source_chat_session(
     request: UpdateSourceChatSessionRequest,
     source_id: str = Path(..., description="Source ID"),
     session_id: str = Path(..., description="Session ID"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Update source chat session title and/or model override."""
     try:
         # Verify source + session exist and are related (404s otherwise)
-        _full_source_id, _source, full_session_id, session = (
+        _full_source_id, source, full_session_id, session = (
             await get_verified_source_session(source_id, session_id)
         )
+        require_record_owner(source, user)
+        require_record_owner(session, user)
 
         # Update session fields
         if request.title is not None:
@@ -303,13 +320,16 @@ async def update_source_chat_session(
 async def delete_source_chat_session(
     source_id: str = Path(..., description="Source ID"),
     session_id: str = Path(..., description="Session ID"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Delete a source chat session."""
     try:
         # Verify source + session exist and are related (404s otherwise)
-        _full_source_id, _source, full_session_id, session = (
+        _full_source_id, source, full_session_id, session = (
             await get_verified_source_session(source_id, session_id)
         )
+        require_record_owner(source, user)
+        require_record_owner(session, user)
 
         await session.delete()
 
@@ -409,13 +429,16 @@ async def send_message_to_source_chat(
     request: SendMessageRequest,
     source_id: str = Path(..., description="Source ID"),
     session_id: str = Path(..., description="Session ID"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Send a message to source chat session with SSE streaming response."""
     try:
         # Verify source + session exist and are related (404s otherwise)
-        full_source_id, _source, full_session_id, session = (
+        full_source_id, source, full_session_id, session = (
             await get_verified_source_session(source_id, session_id)
         )
+        require_record_owner(source, user)
+        require_record_owner(session, user)
 
         if not request.message:
             raise HTTPException(status_code=400, detail="Message content is required")

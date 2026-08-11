@@ -312,7 +312,7 @@ API keys stored in the database are encrypted using Fernet (AES-128-CBC + HMAC-S
 
 | Setting | Default Value | Production Recommendation |
 |---------|---------------|---------------------------|
-| Password | None - auth is fully disabled until set | Set `OPEN_NOTEBOOK_PASSWORD` |
+| Bootstrap password | None - auth is disabled until an account exists or account mode is enabled | Set `OPEN_NOTEBOOK_PASSWORD` once to create the initial administrator |
 | Encryption Key | None (must be set) | Set `OPEN_NOTEBOOK_ENCRYPTION_KEY` to any secret string |
 
 **For production deployments, always set custom credentials.**

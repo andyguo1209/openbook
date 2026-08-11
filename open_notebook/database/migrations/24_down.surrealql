@@ -10,6 +10,7 @@ REMOVE TABLE IF EXISTS learning_exam;
 REMOVE TABLE IF EXISTS learning_map;
 REMOVE TABLE IF EXISTS learning_topic;
 REMOVE INDEX IF EXISTS idx_note_owner ON TABLE note;
+REMOVE INDEX IF EXISTS idx_chat_session_owner ON TABLE chat_session;
 REMOVE INDEX IF EXISTS idx_source_owner ON TABLE source;
 REMOVE INDEX IF EXISTS idx_notebook_owner ON TABLE notebook;
 REMOVE FIELD IF EXISTS owner ON TABLE chat_session;
@@ -19,4 +20,3 @@ REMOVE FIELD IF EXISTS active_step ON TABLE notebook;
 REMOVE FIELD IF EXISTS owner ON TABLE notebook;
 REMOVE TABLE IF EXISTS auth_session;
 REMOVE TABLE IF EXISTS app_user;
-

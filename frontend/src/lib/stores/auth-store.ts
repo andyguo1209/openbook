@@ -15,8 +15,8 @@ interface AuthState {
   authRequired: boolean | null
   setHasHydrated: (state: boolean) => void
   checkAuthRequired: () => Promise<boolean>
-  login: (password: string) => Promise<boolean>
-  logout: () => void
+  login: (username: string, password: string) => Promise<boolean>
+  logout: () => Promise<void>
   checkAuth: () => Promise<boolean>
 }
 
@@ -70,26 +70,26 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      login: async (password: string) => {
+      login: async (username: string, password: string) => {
         set({ isLoading: true, error: null })
         try {
           const apiUrl = await getApiUrl()
 
-          // Deliberately raw fetch (not apiClient): this probes a candidate
-          // password, so the interceptors must not overwrite the Authorization
-          // header with the stored token or hard-redirect on 401.
-          const response = await fetch(`${apiUrl}/api/notebooks`, {
-            method: 'GET',
+          // Login is deliberately unauthenticated; successful credentials are
+          // exchanged for a revocable server-side session token.
+          const response = await fetch(`${apiUrl}/api/auth/login`, {
+            method: 'POST',
             headers: {
-              'Authorization': `Bearer ${password}`,
               'Content-Type': 'application/json'
-            }
+            },
+            body: JSON.stringify({ username, password }),
           })
           
           if (response.ok) {
+            const payload = await response.json() as { token: string }
             set({ 
               isAuthenticated: true, 
-              token: password, 
+              token: payload.token,
               isLoading: false,
               lastAuthCheck: Date.now(),
               error: null
@@ -98,7 +98,7 @@ export const useAuthStore = create<AuthState>()(
           } else {
             let errorMessage = 'Authentication failed'
             if (response.status === 401) {
-              errorMessage = 'Invalid password. Please try again.'
+              errorMessage = 'Invalid username or password. Please try again.'
             } else if (response.status === 403) {
               errorMessage = 'Access denied. Please check your credentials.'
             } else if (response.status >= 500) {
@@ -137,7 +137,12 @@ export const useAuthStore = create<AuthState>()(
         }
       },
       
-      logout: () => {
+      logout: async () => {
+        try {
+          await apiClient.post('/auth/logout')
+        } catch {
+          // Local logout still clears the browser session if the API is offline.
+        }
         set({ 
           isAuthenticated: false, 
           token: null, 
@@ -172,7 +177,7 @@ export const useAuthStore = create<AuthState>()(
 
           // Deliberately raw fetch (not apiClient): a 401 here must update
           // store state, not trigger the interceptor's storage-clear/redirect.
-          const response = await fetch(`${apiUrl}/api/notebooks`, {
+          const response = await fetch(`${apiUrl}/api/auth/me`, {
             method: 'GET',
             headers: {
               'Authorization': `Bearer ${token}`,

@@ -19,6 +19,8 @@ class Notebook(ObjectModel):
     description: str
     archived: Optional[bool] = False
     last_viewed_at: Optional[datetime] = None
+    owner: Optional[str] = None
+    active_step: Literal["sources", "learn", "assess", "reinforce"] = "sources"
 
     @field_validator("name")
     @classmethod
@@ -408,6 +410,7 @@ class Source(ObjectModel):
     topics: Optional[List[str]] = Field(default_factory=list)
     full_text: Optional[str] = None
     last_viewed_at: Optional[datetime] = None
+    owner: Optional[str] = None
     command: Optional[Union[str, RecordID]] = Field(
         default=None, description="Link to surreal-commands processing job"
     )
@@ -685,6 +688,7 @@ class Note(ObjectModel):
     title: Optional[str] = None
     note_type: Optional[Literal["human", "ai"]] = None
     content: Optional[str] = None
+    owner: Optional[str] = None
 
     @field_validator("content")
     @classmethod
@@ -752,6 +756,7 @@ class ChatSession(ObjectModel):
     nullable_fields: ClassVar[set[str]] = {"model_override"}
     title: Optional[str] = None
     model_override: Optional[str] = None
+    owner: Optional[str] = None
 
     async def relate_to_notebook(self, notebook_id: str) -> Any:
         if not notebook_id:
@@ -764,8 +769,47 @@ class ChatSession(ObjectModel):
         return await self.relate("refers_to", source_id)
 
 
+async def _filter_search_results_by_owner(
+    search_results: list[dict], owner: str | None
+) -> list[dict]:
+    """Keep search hits whose parent source/note belongs to the active account."""
+    if not owner or not search_results:
+        return search_results
+
+    parent_ids = {
+        str(result.get("parent_id") or result.get("id"))
+        for result in search_results
+        if result.get("parent_id") or result.get("id")
+    }
+    owner_id = ensure_record_id(owner)
+    allowed: set[str] = set()
+    for table in ("source", "note"):
+        table_ids = [
+            ensure_record_id(record_id)
+            for record_id in parent_ids
+            if record_id.startswith(f"{table}:")
+        ]
+        if not table_ids:
+            continue
+        rows = await repo_query(
+            f"SELECT VALUE id FROM {table} WHERE id IN $ids AND owner = $owner",
+            {"ids": table_ids, "owner": owner_id},
+        )
+        allowed.update(str(record_id) for record_id in rows)
+
+    return [
+        result
+        for result in search_results
+        if str(result.get("parent_id") or result.get("id")) in allowed
+    ]
+
+
 async def text_search(
-    keyword: str, results: int, source: bool = True, note: bool = True
+    keyword: str,
+    results: int,
+    source: bool = True,
+    note: bool = True,
+    owner: str | None = None,
 ):
     if not keyword:
         raise InvalidInputError("Search keyword cannot be empty")
@@ -777,7 +821,7 @@ async def text_search(
             """,
             {"keyword": keyword, "results": results, "source": source, "note": note},
         )
-        return search_results
+        return await _filter_search_results_by_owner(search_results, owner)
     except RuntimeError as e:
         # SurrealDB's search::highlight can compute a byte position that exceeds the
         # stored string length on large or multi-byte chunks, aborting the whole query
@@ -788,7 +832,9 @@ async def text_search(
                 f"Highlight position overflow, falling back to vector search: {str(e)}"
             )
             try:
-                return await vector_search(keyword, results, source, note)
+                return await vector_search(
+                    keyword, results, source, note, owner=owner
+                )
             except Exception as ve:
                 # Both search paths failed (e.g. no embedding model configured).
                 # Surface the failure instead of returning [] — an empty list would
@@ -812,6 +858,7 @@ async def vector_search(
     source: bool = True,
     note: bool = True,
     minimum_score=0.2,
+    owner: str | None = None,
 ):
     if not keyword:
         raise InvalidInputError("Search keyword cannot be empty")
@@ -832,7 +879,7 @@ async def vector_search(
                 "minimum_score": minimum_score,
             },
         )
-        return search_results
+        return await _filter_search_results_by_owner(search_results, owner)
     except Exception as e:
         logger.error(f"Error performing vector search: {str(e)}")
         logger.exception(e)

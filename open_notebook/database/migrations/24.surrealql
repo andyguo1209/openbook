@@ -28,12 +28,14 @@ DEFINE INDEX IF NOT EXISTS idx_auth_session_expires ON TABLE auth_session FIELDS
 -- bootstrap administrator. New API writes require an owner in application code.
 DEFINE FIELD IF NOT EXISTS owner ON TABLE notebook TYPE option<record<app_user>>;
 DEFINE FIELD IF NOT EXISTS active_step ON TABLE notebook TYPE string DEFAULT "sources" ASSERT $value IN ["sources", "learn", "assess", "reinforce"];
+UPDATE notebook SET active_step = "sources" WHERE active_step = NONE OR active_step = NULL;
 DEFINE FIELD IF NOT EXISTS owner ON TABLE source TYPE option<record<app_user>>;
 DEFINE FIELD IF NOT EXISTS owner ON TABLE note TYPE option<record<app_user>>;
 DEFINE FIELD IF NOT EXISTS owner ON TABLE chat_session TYPE option<record<app_user>>;
 DEFINE INDEX IF NOT EXISTS idx_notebook_owner ON TABLE notebook FIELDS owner;
 DEFINE INDEX IF NOT EXISTS idx_source_owner ON TABLE source FIELDS owner;
 DEFINE INDEX IF NOT EXISTS idx_note_owner ON TABLE note FIELDS owner;
+DEFINE INDEX IF NOT EXISTS idx_chat_session_owner ON TABLE chat_session FIELDS owner;
 
 DEFINE TABLE IF NOT EXISTS learning_topic SCHEMAFULL;
 DEFINE FIELD IF NOT EXISTS notebook ON TABLE learning_topic TYPE record<notebook>;
@@ -157,4 +159,3 @@ DEFINE EVENT IF NOT EXISTS notebook_learning_delete ON TABLE notebook WHEN ($aft
     DELETE learning_mistake WHERE notebook = $before.id;
     DELETE learning_reflection WHERE notebook = $before.id;
 };
-

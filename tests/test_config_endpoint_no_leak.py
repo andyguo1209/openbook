@@ -1,6 +1,6 @@
 """
 Regression test for GET /api/config (api/routers/config.py) - an
-unauthenticated endpoint (listed in PasswordAuthMiddleware's
+unauthenticated endpoint (listed in AccountAuthMiddleware's
 excluded_paths).
 
 An earlier audit flagged check_database_health() as leaking raw exception

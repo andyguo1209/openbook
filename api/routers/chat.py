@@ -2,17 +2,19 @@ import asyncio
 import traceback
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from langchain_core.runnables import RunnableConfig
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from api.auth import optional_current_user, require_record_owner
 from api.routers._chat_shared import (
     ChatMessage,
     SuccessResponse,
     extract_chat_messages,
     get_session_or_404,
 )
+from open_notebook.auth_service import AuthUser
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import ChatSession, Notebook
 from open_notebook.exceptions import (
@@ -91,11 +93,15 @@ class BuildContextResponse(BaseModel):
 
 
 @router.get("/chat/sessions", response_model=List[ChatSessionResponse])
-async def get_sessions(notebook_id: str = Query(..., description="Notebook ID")):
+async def get_sessions(
+    notebook_id: str = Query(..., description="Notebook ID"),
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get all chat sessions for a notebook."""
     try:
         # Get notebook to verify it exists
         notebook = await Notebook.get(notebook_id)
+        require_record_owner(notebook, user)
         if not notebook:
             raise HTTPException(status_code=404, detail="Notebook not found")
 
@@ -136,11 +142,15 @@ async def get_sessions(notebook_id: str = Query(..., description="Notebook ID"))
 
 
 @router.post("/chat/sessions", response_model=ChatSessionResponse)
-async def create_session(request: CreateSessionRequest):
+async def create_session(
+    request: CreateSessionRequest,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Create a new chat session."""
     try:
         # Verify notebook exists
         notebook = await Notebook.get(request.notebook_id)
+        require_record_owner(notebook, user)
         if not notebook:
             raise HTTPException(status_code=404, detail="Notebook not found")
 
@@ -149,6 +159,7 @@ async def create_session(request: CreateSessionRequest):
             title=request.title
             or f"Chat Session {asyncio.get_event_loop().time():.0f}",
             model_override=request.model_override,
+            owner=user.id if user else None,
         )
         await session.save()
 
@@ -180,11 +191,15 @@ async def create_session(request: CreateSessionRequest):
 @router.get(
     "/chat/sessions/{session_id}", response_model=ChatSessionWithMessagesResponse
 )
-async def get_session(session_id: str):
+async def get_session(
+    session_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get a specific session with its messages."""
     try:
         # Get session (normalizes the ID and 404s if missing)
         full_session_id, session = await get_session_or_404(session_id)
+        require_record_owner(session, user)
 
         # Get session state from LangGraph to retrieve messages
         # Use sync get_state() in a thread since SqliteSaver doesn't support async
@@ -234,11 +249,16 @@ async def get_session(session_id: str):
 
 
 @router.put("/chat/sessions/{session_id}", response_model=ChatSessionResponse)
-async def update_session(session_id: str, request: UpdateSessionRequest):
+async def update_session(
+    session_id: str,
+    request: UpdateSessionRequest,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Update session title."""
     try:
         # Get session (normalizes the ID and 404s if missing)
         full_session_id, session = await get_session_or_404(session_id)
+        require_record_owner(session, user)
 
         update_data = request.model_dump(exclude_unset=True)
 
@@ -281,11 +301,15 @@ async def update_session(session_id: str, request: UpdateSessionRequest):
 
 
 @router.delete("/chat/sessions/{session_id}", response_model=SuccessResponse)
-async def delete_session(session_id: str):
+async def delete_session(
+    session_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Delete a chat session."""
     try:
         # Get session (normalizes the ID and 404s if missing)
         _full_session_id, session = await get_session_or_404(session_id)
+        require_record_owner(session, user)
 
         await session.delete()
 
@@ -302,11 +326,15 @@ async def delete_session(session_id: str):
 
 
 @router.post("/chat/execute", response_model=ExecuteChatResponse)
-async def execute_chat(request: ExecuteChatRequest):
+async def execute_chat(
+    request: ExecuteChatRequest,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Execute a chat request and get AI response."""
     try:
         # Verify session exists (normalizes the ID and 404s if missing)
         full_session_id, session = await get_session_or_404(request.session_id)
+        require_record_owner(session, user)
 
         # Fetch notebook linked to this session
         notebook_query = await repo_query(
@@ -389,11 +417,15 @@ async def execute_chat(request: ExecuteChatRequest):
 
 
 @router.post("/chat/context", response_model=BuildContextResponse)
-async def build_context(request: BuildContextRequest):
+async def build_context(
+    request: BuildContextRequest,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Build context for a notebook based on context configuration."""
     try:
         # Verify notebook exists
         notebook = await Notebook.get(request.notebook_id)
+        require_record_owner(notebook, user)
         if not notebook:
             raise HTTPException(status_code=404, detail="Notebook not found")
 

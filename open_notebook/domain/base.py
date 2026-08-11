@@ -196,11 +196,14 @@ class ObjectModel(BaseModel):
 
     def _prepare_save_data(self) -> Dict[str, Any]:
         data = self.model_dump()
-        return {
+        prepared = {
             key: value
             for key, value in data.items()
             if value is not None or key in self.__class__.nullable_fields
         }
+        if prepared.get("owner"):
+            prepared["owner"] = ensure_record_id(prepared["owner"])
+        return prepared
 
     async def delete(self) -> bool:
         if self.id is None:

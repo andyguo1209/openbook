@@ -6,6 +6,7 @@ import { useSettings } from '@/lib/hooks/use-settings'
 import { Button } from '@/components/ui/button'
 import { RefreshCw } from 'lucide-react'
 import { useTranslation } from '@/lib/hooks/use-translation'
+import { AccountUsersPanel } from '@/components/settings/AccountUsersPanel'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -24,6 +25,7 @@ export default function SettingsPage() {
             </div>
 
             <SettingsForm />
+            <AccountUsersPanel />
           </div>
         </div>
       </div>

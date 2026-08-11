@@ -12,14 +12,14 @@ Complete REST API for Open Notebook. All endpoints are served from the API backe
 
 ### 1. Authentication
 
-Simple password-based (development only):
+Exchange account credentials for a revocable session token, then use that token:
 
 ```bash
-curl http://localhost:5055/api/notebooks \
-  -H "Authorization: Bearer your_password"
+TOKEN=$(curl -sS -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"your-password"}' \
+  http://localhost:5055/api/auth/login | jq -r .token)
+curl http://localhost:5055/api/notebooks -H "Authorization: Bearer $TOKEN"
 ```
-
-**⚠️ Production**: Replace with OAuth/JWT. See [Security Configuration](../5-CONFIGURATION/security.md) for details.
 
 ### 2. Base API Flow
 
@@ -93,26 +93,19 @@ Instead of memorizing endpoints, use the interactive API docs:
 
 ## Authentication
 
-### Current (Development)
+### Account sessions
 
-All requests require password header:
+Protected requests use the opaque token returned by `/api/auth/login`:
 
 ```bash
-curl -H "Authorization: Bearer your_password" http://localhost:5055/api/notebooks
+curl -H "Authorization: Bearer $TOKEN" http://localhost:5055/api/notebooks
 ```
 
-Password configured via `OPEN_NOTEBOOK_PASSWORD` environment variable.
+`OPEN_NOTEBOOK_PASSWORD` bootstraps the first `admin`; it is not itself a bearer token. Sessions are stored server-side and can be revoked.
 
 > **📖 See [Security Configuration](../5-CONFIGURATION/security.md)** for complete authentication setup, API examples, and production hardening.
 
-### Production
-
-**⚠️ Not secure.** Replace with:
-- OAuth 2.0 (recommended)
-- JWT tokens
-- API keys
-
-See [Security Configuration](../5-CONFIGURATION/security.md) for production setup.
+See [Security Configuration](../5-CONFIGURATION/security.md) for bootstrap, user management, and production setup.
 
 ---
 

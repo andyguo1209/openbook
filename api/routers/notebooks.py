@@ -1,8 +1,9 @@
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
 
+from api.auth import optional_current_user, require_record_owner
 from api.models import (
     NotebookCreate,
     NotebookDeletePreview,
@@ -11,6 +12,7 @@ from api.models import (
     NotebookUpdate,
     RecentlyViewedResponse,
 )
+from open_notebook.auth_service import AuthUser
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import Notebook, Source
 from open_notebook.exceptions import (
@@ -20,6 +22,12 @@ from open_notebook.exceptions import (
 )
 
 router = APIRouter()
+
+
+async def _owned_notebook(notebook_id: str, user: AuthUser | None) -> Notebook:
+    notebook = await Notebook.get(notebook_id)
+    require_record_owner(notebook, user)
+    return notebook
 
 
 def _last_viewed_sort_key(item: RecentlyViewedResponse) -> str:
@@ -62,6 +70,7 @@ def _recently_viewed_source(row: dict) -> RecentlyViewedResponse:
 async def get_notebooks(
     archived: Optional[bool] = Query(None, description="Filter by archived status"),
     order_by: str = Query("updated desc", description="Order by field and direction"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Get all notebooks with optional filtering and ordering."""
     try:
@@ -91,15 +100,19 @@ async def get_notebooks(
             )
 
         # Build the query with counts
+        owner_filter = "WHERE owner = $owner" if user else ""
         query = f"""
             SELECT *,
             count(<-reference.in) as source_count,
             count(<-artifact.in) as note_count
             FROM notebook
+            {owner_filter}
             ORDER BY {validated_order_by}
         """
 
-        result = await repo_query(query)
+        result = await repo_query(
+            query, {"owner": ensure_record_id(user.id)} if user else None
+        )
 
         # Filter by archived status if specified
         if archived is not None:
@@ -130,12 +143,16 @@ async def get_notebooks(
 
 
 @router.post("/notebooks", response_model=NotebookResponse)
-async def create_notebook(notebook: NotebookCreate):
+async def create_notebook(
+    notebook: NotebookCreate,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Create a new notebook."""
     try:
         new_notebook = Notebook(
             name=notebook.name,
             description=notebook.description,
+            owner=user.id if user else None,
         )
         await new_notebook.save()
 
@@ -165,28 +182,35 @@ async def create_notebook(notebook: NotebookCreate):
 @router.get("/recently-viewed", response_model=List[RecentlyViewedResponse])
 async def get_recently_viewed(
     limit: int = Query(12, ge=1, le=50, description="Number of items to return"),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """Get recently viewed notebooks and sources, newest first."""
     try:
+        owner_filter = " AND owner = $owner" if user else ""
+        params = {"limit": limit}
+        if user:
+            params["owner"] = ensure_record_id(user.id)
         notebooks = await repo_query(
-            """
+            f"""
             SELECT id, name AS title, last_viewed_at
             FROM notebook
             WHERE last_viewed_at != NONE AND last_viewed_at != NULL
+            {owner_filter}
             ORDER BY last_viewed_at DESC
             LIMIT $limit
             """,
-            {"limit": limit},
+            params,
         )
         sources = await repo_query(
-            """
+            f"""
             SELECT id, title, last_viewed_at
             FROM source
             WHERE last_viewed_at != NONE AND last_viewed_at != NULL
+            {owner_filter}
             ORDER BY last_viewed_at DESC
             LIMIT $limit
             """,
-            {"limit": limit},
+            params,
         )
 
         items = [
@@ -211,10 +235,13 @@ async def get_recently_viewed(
 @router.get(
     "/notebooks/{notebook_id}/delete-preview", response_model=NotebookDeletePreview
 )
-async def get_notebook_delete_preview(notebook_id: str):
+async def get_notebook_delete_preview(
+    notebook_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get a preview of what will be deleted when this notebook is deleted."""
     try:
-        notebook = await Notebook.get(notebook_id)
+        notebook = await _owned_notebook(notebook_id, user)
 
         preview = await notebook.get_delete_preview()
 
@@ -240,9 +267,14 @@ async def get_notebook_delete_preview(notebook_id: str):
 
 
 @router.get("/notebooks/{notebook_id}", response_model=NotebookResponse)
-async def get_notebook(notebook_id: str):
+async def get_notebook(
+    notebook_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Get a specific notebook by ID."""
     try:
+        if user:
+            await _owned_notebook(notebook_id, user)
         # Query with counts for single notebook
         query = """
             SELECT *,
@@ -280,10 +312,14 @@ async def get_notebook(notebook_id: str):
 
 
 @router.put("/notebooks/{notebook_id}", response_model=NotebookResponse)
-async def update_notebook(notebook_id: str, notebook_update: NotebookUpdate):
+async def update_notebook(
+    notebook_id: str,
+    notebook_update: NotebookUpdate,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Update a notebook."""
     try:
-        notebook = await Notebook.get(notebook_id)
+        notebook = await _owned_notebook(notebook_id, user)
 
         # Update only provided fields
         if notebook_update.name is not None:
@@ -344,12 +380,17 @@ async def update_notebook(notebook_id: str, notebook_update: NotebookUpdate):
 
 
 @router.post("/notebooks/{notebook_id}/sources/{source_id}")
-async def add_source_to_notebook(notebook_id: str, source_id: str):
+async def add_source_to_notebook(
+    notebook_id: str,
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Add an existing source to a notebook (create the reference)."""
     try:
         # Verify the notebook and source exist (raises NotFoundError -> 404)
-        await Notebook.get(notebook_id)
-        await Source.get(source_id)
+        await _owned_notebook(notebook_id, user)
+        source = await Source.get(source_id)
+        require_record_owner(source, user)
 
         # Check if reference already exists (idempotency)
         existing_ref = await repo_query(
@@ -387,11 +428,15 @@ async def add_source_to_notebook(notebook_id: str, source_id: str):
 
 
 @router.delete("/notebooks/{notebook_id}/sources/{source_id}")
-async def remove_source_from_notebook(notebook_id: str, source_id: str):
+async def remove_source_from_notebook(
+    notebook_id: str,
+    source_id: str,
+    user: AuthUser | None = Depends(optional_current_user),
+):
     """Remove a source from a notebook (delete the reference)."""
     try:
         # Verify the notebook exists (raises NotFoundError -> 404)
-        await Notebook.get(notebook_id)
+        await _owned_notebook(notebook_id, user)
 
         # Delete the reference record linking source to notebook
         await repo_query(
@@ -425,6 +470,7 @@ async def delete_notebook(
         False,
         description="Whether to delete sources that belong only to this notebook",
     ),
+    user: AuthUser | None = Depends(optional_current_user),
 ):
     """
     Delete a notebook with cascade deletion.
@@ -434,7 +480,7 @@ async def delete_notebook(
     to this notebook (not linked to any other notebooks).
     """
     try:
-        notebook = await Notebook.get(notebook_id)
+        notebook = await _owned_notebook(notebook_id, user)
 
         result = await notebook.delete(
             delete_exclusive_sources=delete_exclusive_sources
