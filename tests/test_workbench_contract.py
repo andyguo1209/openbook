@@ -27,6 +27,7 @@ class WorkbenchContractTests(unittest.TestCase):
             self.assertIn(state_key, script)
         for route_fragment in (
             "/topics/generate",
+            "/sources/${encodeURIComponent(id)}/retry",
             "/learning-map/generate",
             "/exams/${encodeURIComponent(exam.id)}/answer",
             "/exams/${encodeURIComponent(exam.id)}/submit",

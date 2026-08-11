@@ -570,7 +570,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="OpenBook", version="1.1.0", lifespan=lifespan)
+app = FastAPI(title="OpenBook", version="1.1.1", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC_ROOT), name="static")
 
 
@@ -718,7 +718,7 @@ def admin_page(_context: Annotated[AuthContext, Depends(admin_user)]) -> FileRes
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "service": "openbook", "version": "1.1.0"}
+    return {"status": "ok", "service": "openbook", "version": "1.1.1"}
 
 
 @app.post("/api/auth/login")
@@ -1071,6 +1071,32 @@ def refresh_source(source_id: str, context: Annotated[AuthContext, Depends(ready
         item.status = "failed"
         item.error_message = str(error)[:500]
         context.db.commit()
+    return {"source": source_payload(item)}
+
+
+@app.post("/api/sources/{source_id}/retry")
+def retry_failed_source(source_id: str, context: Annotated[AuthContext, Depends(ready_user_csrf)]) -> dict:
+    item = owned_source(context.db, context.user.id, source_id)
+    if item.status != "failed" or not item.file_path or not item.original_name:
+        raise HTTPException(status_code=409, detail="Only failed uploaded files can be retried")
+    if Path(item.original_name).suffix.lower() != ".pdf":
+        raise HTTPException(status_code=409, detail="Only failed PDF parsing can be retried")
+    path = (UPLOAD_ROOT / item.file_path).resolve()
+    try:
+        path.relative_to(UPLOAD_ROOT.resolve())
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail="File not found") from error
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    try:
+        item.external_task_id = MinerUClient().submit_file(item.original_name, path.read_bytes())
+        item.status = "processing"
+        item.error_message = None
+    except (RuntimeError, ValueError) as error:
+        item.status = "failed"
+        item.error_message = str(error)[:500]
+    item.updated_at = utcnow()
+    context.db.commit()
     return {"source": source_payload(item)}
 
 

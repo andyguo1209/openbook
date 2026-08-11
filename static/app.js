@@ -309,6 +309,7 @@ function renderSources() {
     }
     if (source.original_name) { const download = document.createElement("a"); download.href = `/api/sources/${encodeURIComponent(source.id)}/download`; download.textContent = "下载"; actions.append(download); }
     if (source.status === "processing") { const refresh = document.createElement("button"); refresh.textContent = "刷新"; refresh.addEventListener("click", () => refreshSource(source.id)); actions.append(refresh); }
+    if (source.status === "failed" && source.original_name?.toLowerCase().endsWith(".pdf")) { const retry = document.createElement("button"); retry.textContent = "重试解析"; retry.addEventListener("click", () => retrySource(source.id)); actions.append(retry); }
     const remove = document.createElement("button"); remove.className = "danger-action"; remove.setAttribute("aria-label", `删除 ${source.title}`); remove.append(icon("#i-trash")); remove.addEventListener("click", () => deleteSource(source)); actions.append(remove);
     card.append(kind, body, actions); elements.sourceList.append(card);
   });
@@ -719,6 +720,14 @@ async function refreshSource(id, quiet = false) {
     state.sources = state.sources.map((item) => item.id === id ? updated : item); syncActiveCounts(); renderWorkspace();
     if (!quiet && updated.status !== "processing") showToast(updated.status === "ready" ? "资料解析完成" : "资料解析失败", updated.status === "ready" ? "default" : "error");
   } catch (error) { if (!quiet) showToast(error.message, "error"); }
+}
+
+async function retrySource(id) {
+  try {
+    const payload = await api(`/api/sources/${encodeURIComponent(id)}/retry`, { method: "POST" });
+    const updated = normalizeSource(payload.source); state.sources = state.sources.map((item) => item.id === id ? updated : item); syncActiveCounts(); renderWorkspace();
+    showToast(updated.status === "processing" ? "已重新提交，正在解析" : updated.error_message || "重新提交失败", updated.status === "processing" ? "default" : "error");
+  } catch (error) { showToast(error.message, "error"); }
 }
 
 async function refreshProcessingSources() {

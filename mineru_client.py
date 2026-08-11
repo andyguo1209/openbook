@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import http.client
 import json
 import os
 import re
@@ -117,16 +118,41 @@ class MinerUClient:
         if not isinstance(file_urls, list) or len(file_urls) != 1 or not isinstance(file_urls[0], str):
             raise RuntimeError("MinerU did not return an upload URL")
 
-        upload = Request(file_urls[0], data=data, method="PUT")
-        try:
-            with urlopen(upload, timeout=180, context=create_ssl_context()) as response:
-                if response.status < 200 or response.status >= 300:
-                    raise RuntimeError(f"MinerU upload failed with HTTP {response.status}")
-        except HTTPError as error:
-            raise RuntimeError(f"MinerU upload failed with HTTP {error.code}") from error
-        except URLError as error:
-            raise RuntimeError(f"MinerU upload failed: {error.reason}") from error
+        self._put_signed_file(file_urls[0], data)
         return batch_id
+
+    @staticmethod
+    def _put_signed_file(upload_url: str, data: bytes) -> None:
+        """PUT bytes without urllib's implicit form Content-Type.
+
+        MinerU returns an OSS pre-signed URL and explicitly requires a raw PUT
+        without a Content-Type header. urllib automatically adds
+        application/x-www-form-urlencoded whenever Request.data is present,
+        which invalidates the OSS signature and produces HTTP 403.
+        """
+        parsed = urlparse(upload_url)
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise RuntimeError("MinerU returned an invalid upload URL")
+        target = parsed.path or "/"
+        if parsed.query:
+            target += f"?{parsed.query}"
+        connection = http.client.HTTPSConnection(
+            parsed.hostname,
+            parsed.port or 443,
+            timeout=180,
+            context=create_ssl_context(),
+        )
+        try:
+            connection.request("PUT", target, body=data, headers={"Content-Length": str(len(data))})
+            response = connection.getresponse()
+            detail = response.read(500).decode("utf-8", errors="replace").strip()
+            if response.status < 200 or response.status >= 300:
+                suffix = f": {detail}" if detail else ""
+                raise RuntimeError(f"MinerU upload failed with HTTP {response.status}{suffix}")
+        except OSError as error:
+            raise RuntimeError(f"MinerU upload failed: {error}") from error
+        finally:
+            connection.close()
 
     def get_batch_result(self, batch_id: str) -> dict:
         """Return the first extraction result for a one-file batch."""

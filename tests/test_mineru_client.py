@@ -22,6 +22,27 @@ class FakeResponse:
         return self.data if size < 0 else self.data[:size]
 
 
+class FakeUploadConnection:
+    instances = []
+
+    def __init__(self, host, port, **kwargs):
+        self.host = host
+        self.port = port
+        self.kwargs = kwargs
+        self.request_args = None
+        self.closed = False
+        self.__class__.instances.append(self)
+
+    def request(self, method, target, body=None, headers=None):
+        self.request_args = (method, target, body, headers or {})
+
+    def getresponse(self):
+        return FakeResponse(b"", status=200)
+
+    def close(self):
+        self.closed = True
+
+
 class MinerUClientTests(unittest.TestCase):
     def test_submits_chinese_pdf_with_pipeline_ocr_then_puts_file(self):
         response = json.dumps(
@@ -35,13 +56,16 @@ class MinerUClientTests(unittest.TestCase):
             }
         ).encode()
         requests = []
+        FakeUploadConnection.instances = []
 
         def fake_urlopen(request, **kwargs):
             requests.append(request)
-            return FakeResponse(response if len(requests) == 1 else b"")
+            return FakeResponse(response)
 
         client = MinerUClient(token="secret")
-        with patch("mineru_client.urlopen", side_effect=fake_urlopen):
+        with patch("mineru_client.urlopen", side_effect=fake_urlopen), patch(
+            "mineru_client.http.client.HTTPSConnection", FakeUploadConnection
+        ):
             batch_id = client.submit_file("义务教育数学.pdf", b"pdf-data")
 
         self.assertEqual(batch_id, "batch-123")
@@ -49,9 +73,14 @@ class MinerUClientTests(unittest.TestCase):
         self.assertEqual(payload["model_version"], "pipeline")
         self.assertTrue(payload["files"][0]["is_ocr"])
         self.assertNotIn("data_id", payload["files"][0])
-        self.assertEqual(requests[1].get_method(), "PUT")
-        self.assertEqual(requests[1].data, b"pdf-data")
-        self.assertIsNone(requests[1].get_header("Content-type"))
+        upload = FakeUploadConnection.instances[0]
+        method, target, body, headers = upload.request_args
+        self.assertEqual(method, "PUT")
+        self.assertEqual(target, "/signed")
+        self.assertEqual(body, b"pdf-data")
+        self.assertEqual(headers, {"Content-Length": "8"})
+        self.assertNotIn("Content-Type", headers)
+        self.assertTrue(upload.closed)
 
     def test_can_use_text_layer_and_vlm_for_known_clean_pdfs(self):
         response = json.dumps(
@@ -65,13 +94,16 @@ class MinerUClientTests(unittest.TestCase):
             }
         ).encode()
         requests = []
+        FakeUploadConnection.instances = []
 
         def fake_urlopen(request, **kwargs):
             requests.append(request)
-            return FakeResponse(response if len(requests) == 1 else b"")
+            return FakeResponse(response)
 
         client = MinerUClient(token="secret", force_ocr=False, model_version="vlm")
-        with patch("mineru_client.urlopen", side_effect=fake_urlopen):
+        with patch("mineru_client.urlopen", side_effect=fake_urlopen), patch(
+            "mineru_client.http.client.HTTPSConnection", FakeUploadConnection
+        ):
             client.submit_file("扫描件.pdf", b"pdf-data")
 
         payload = json.loads(requests[0].data)
@@ -103,6 +135,16 @@ class MinerUClientTests(unittest.TestCase):
         client = MinerUClient(token="secret")
         with self.assertRaisesRegex(RuntimeError, "unexpected result URL"):
             client.download_markdown("https://example.com/result.zip")
+
+    def test_upload_failure_includes_provider_response_detail(self):
+        class ForbiddenUpload(FakeUploadConnection):
+            def getresponse(self):
+                return FakeResponse(b"SignatureDoesNotMatch", status=403)
+
+        client = MinerUClient(token="secret")
+        with patch("mineru_client.http.client.HTTPSConnection", ForbiddenUpload):
+            with self.assertRaisesRegex(RuntimeError, "403: SignatureDoesNotMatch"):
+                client._put_signed_file("https://upload.openxlab.org.cn/signed?token=x", b"pdf")
 
 
 if __name__ == "__main__":

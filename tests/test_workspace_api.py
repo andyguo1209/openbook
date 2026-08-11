@@ -202,6 +202,39 @@ class WorkspaceApiTests(unittest.TestCase):
         self.assertTrue(preview.headers["content-disposition"].startswith("inline;"))
         self.assertEqual(preview.headers["content-type"], "application/pdf")
 
+    def test_failed_pdf_can_be_retried_without_reuploading(self):
+        class FlakyMinerU:
+            calls = 0
+
+            def submit_file(self, name, data):
+                self.__class__.calls += 1
+                if self.__class__.calls == 1:
+                    raise RuntimeError("MinerU upload failed with HTTP 403")
+                self.name = name
+                self.data = data
+                return "batch-retry"
+
+        csrf = self.login("admin", "admin-password")
+        knowledge_base_id = self.client.post(
+            "/api/knowledge-bases", headers={"X-CSRF-Token": csrf}, json={"title": "重试教材", "description": ""}
+        ).json()["knowledge_base"]["id"]
+        upload_root = Path(self.temporary.name) / "uploads"
+        pdf_bytes = b"%PDF-1.4\nretry source\n%%EOF"
+        with patch("app.UPLOAD_ROOT", upload_root), patch("app.MinerUClient", return_value=FlakyMinerU()):
+            uploaded = self.client.post(
+                f"/api/knowledge-bases/{knowledge_base_id}/sources/file",
+                headers={"X-CSRF-Token": csrf},
+                files={"upload": ("retry.pdf", pdf_bytes, "application/pdf")},
+            )
+            self.assertEqual(uploaded.json()["source"]["status"], "failed")
+            source_id = uploaded.json()["source"]["id"]
+            retried = self.client.post(f"/api/sources/{source_id}/retry", headers={"X-CSRF-Token": csrf})
+
+        self.assertEqual(retried.status_code, 200, retried.text)
+        self.assertEqual(retried.json()["source"]["status"], "processing")
+        self.assertIsNone(retried.json()["source"]["error_message"])
+        self.assertEqual(FlakyMinerU.calls, 2)
+
     def test_grounded_chat_stream_is_persisted(self):
         class FakeModel:
             def stream_text(self, contents):
