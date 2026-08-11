@@ -1,19 +1,24 @@
 'use client'
 
 import { useRouter, useParams } from 'next/navigation'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
 import { useSourceChat } from '@/lib/hooks/use-source-chat'
 import { ChatPanel } from '@/components/sources/ChatPanel'
 import { useNavigation } from '@/lib/hooks/use-navigation'
 import { SourceDetailContent } from '@/components/sources/SourceDetailContent'
+import { AppShell } from '@/components/layout/AppShell'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { useTranslation } from '@/lib/hooks/use-translation'
 
 export default function SourceDetailPage() {
+  const { t } = useTranslation()
   const router = useRouter()
   const params = useParams()
   const sourceId = params?.id ? decodeURIComponent(params.id as string) : ''
   const navigation = useNavigation()
+  const [chatOpen, setChatOpen] = useState(false)
 
   // Initialize source chat
   const chat = useSourceChat(sourceId)
@@ -25,33 +30,37 @@ export default function SourceDetailPage() {
   }, [navigation, router])
 
   return (
-    <div className="flex flex-col h-screen">
-      {/* Back button */}
-      <div className="pt-6 pb-4 px-6">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleBack}
-          className="mb-4"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {navigation.getReturnLabel()}
-        </Button>
-      </div>
+    <AppShell>
+      <div className="notebook-workspace flex min-h-0 flex-1 flex-col">
+        <header className="flex-shrink-0 px-6 pt-5 lg:px-10 lg:pt-7">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleBack}
+            className="h-8 gap-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:bg-transparent hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" />
+            {t('common.back')} · {t('navigation.sources')}
+          </Button>
+        </header>
 
-      {/* Main content: Source detail + Chat */}
-      <div className="flex-1 grid gap-6 lg:grid-cols-[2fr_1fr] overflow-hidden px-6">
-        {/* Left column - Source detail */}
-        <div className="overflow-y-auto px-4 pb-6">
-          <SourceDetailContent
-            sourceId={sourceId}
-            showChatButton={false}
-            onClose={handleBack}
-          />
-        </div>
+        <main className="min-h-0 flex-1 overflow-y-auto px-6 pb-8 pt-4 lg:px-10">
+          <div className="mx-auto w-full max-w-6xl">
+            <SourceDetailContent
+              sourceId={sourceId}
+              showChatButton
+              onChatClick={() => setChatOpen(true)}
+              onClose={handleBack}
+              layout="workspace"
+            />
+          </div>
+        </main>
 
-        {/* Right column - Chat */}
-        <div className="overflow-y-auto px-4 pb-6">
+        <Dialog open={chatOpen} onOpenChange={setChatOpen}>
+          <DialogContent className="flex h-[min(82vh,820px)] max-w-5xl flex-col overflow-hidden p-0">
+            <DialogTitle className="sr-only">
+              {t('chat.chatWith', { name: t('navigation.sources') })}
+            </DialogTitle>
           <ChatPanel
             messages={chat.messages}
             isStreaming={chat.isStreaming}
@@ -71,8 +80,9 @@ export default function SourceDetailPage() {
             onDeleteSession={chat.deleteSession}
             loadingSessions={chat.loadingSessions}
           />
-        </div>
+          </DialogContent>
+        </Dialog>
       </div>
-    </div>
+    </AppShell>
   )
 }

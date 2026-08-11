@@ -23,9 +23,12 @@ export function ThemeToggle({ iconOnly = false }: ThemeToggleProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button 
-          variant={iconOnly ? "ghost" : "outline"} 
+          variant="ghost" 
           size={iconOnly ? "icon" : "default"} 
-          className={iconOnly ? "h-9 w-full sidebar-menu-item" : "w-full justify-start gap-2 sidebar-menu-item"}
+          className={iconOnly
+            ? "h-9 w-full sidebar-menu-item text-sidebar-foreground/70"
+            : "w-full justify-start gap-2 sidebar-menu-item border border-white/10 text-sidebar-foreground/70"
+          }
         >
           <div className="relative h-[1.2rem] w-[1.2rem]">
             <Sun className="absolute inset-0 h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />

@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   // Enable standalone output for optimized Docker deployment
   output: "standalone",
 
+  // Keep the local development toolbar from covering application controls.
+  devIndicators: false,
+
   ...(allowedDevOrigins && allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
 
   // Experimental features

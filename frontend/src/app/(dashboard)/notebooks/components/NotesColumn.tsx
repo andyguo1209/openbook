@@ -33,6 +33,7 @@ interface NotesColumnProps {
   contextSelections?: Record<string, NoteContextMode>
   onContextModeChange?: (noteId: string, mode: NoteContextMode) => void
   onBulkContextModeChange?: (action: NoteContextDefault) => void
+  allowCollapse?: boolean
 }
 
 export function NotesColumn({
@@ -41,7 +42,8 @@ export function NotesColumn({
   notebookId,
   contextSelections,
   onContextModeChange,
-  onBulkContextModeChange
+  onBulkContextModeChange,
+  allowCollapse = true,
 }: NotesColumnProps) {
   const { t, language } = useTranslation()
   const [showAddDialog, setShowAddDialog] = useState(false)
@@ -79,16 +81,16 @@ export function NotesColumn({
   return (
     <>
       <CollapsibleColumn
-        isCollapsed={notesCollapsed}
+        isCollapsed={allowCollapse ? notesCollapsed : false}
         onToggle={toggleNotes}
         collapsedIcon={StickyNote}
         collapsedLabel={notesLabel}
       >
-        <Card className="h-full flex flex-col flex-1 overflow-hidden">
-          <CardHeader className="pb-3 flex-shrink-0">
+        <Card className="paper-panel h-full flex flex-col flex-1 overflow-hidden rounded-2xl py-0">
+          <CardHeader className="flex-shrink-0 border-b border-border/60 px-5 py-4">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-muted-foreground">
-                <span aria-hidden className="h-3.5 w-[3px] rounded-full bg-gold" />
+              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em] text-foreground/75">
+                <span aria-hidden className="h-4 w-[3px] rounded-full bg-clay" />
                 {notesLabel}
               </CardTitle>
               <div className="flex items-center gap-2">
@@ -112,6 +114,7 @@ export function NotesColumn({
                 )}
                 <Button
                   size="sm"
+                  className="rounded-lg bg-clay text-white shadow-sm hover:bg-clay-deep"
                   onClick={() => {
                     setEditingNote(null)
                     setShowAddDialog(true)
@@ -120,12 +123,12 @@ export function NotesColumn({
                   <Plus className="h-4 w-4 mr-2" />
                   {t('common.writeNote')}
                 </Button>
-                {collapseButton}
+                {allowCollapse && collapseButton}
               </div>
             </div>
           </CardHeader>
 
-          <CardContent className="flex-1 overflow-y-auto min-h-0">
+          <CardContent className="flex-1 overflow-y-auto min-h-0 px-5 py-5">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
                 <LoadingSpinner />
@@ -141,7 +144,7 @@ export function NotesColumn({
                 {notes.map((note) => (
                   <div
                     key={note.id}
-                    className="p-3 border rounded-md bg-card shadow-none card-hover group relative cursor-pointer"
+                    className="card-hover group relative cursor-pointer rounded-xl border border-border/80 bg-card p-4 shadow-soft"
                     onClick={() => setEditingNote(note)}
                   >
                     <div className="flex items-start justify-between mb-2">

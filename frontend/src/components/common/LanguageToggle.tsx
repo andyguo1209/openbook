@@ -24,9 +24,12 @@ export function LanguageToggle({ iconOnly = false }: LanguageToggleProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button 
-          variant={iconOnly ? "ghost" : "outline"} 
+          variant="ghost" 
           size={iconOnly ? "icon" : "default"} 
-          className={iconOnly ? "h-9 w-full sidebar-menu-item" : "w-full justify-start gap-2 sidebar-menu-item"}
+          className={iconOnly
+            ? "h-9 w-full sidebar-menu-item text-sidebar-foreground/70"
+            : "w-full justify-start gap-2 sidebar-menu-item border border-white/10 text-sidebar-foreground/70"
+          }
         >
           <Languages className="h-[1.2rem] w-[1.2rem]" />
           {!iconOnly && <span>{t('common.language')}</span>}

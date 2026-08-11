@@ -11,12 +11,12 @@ import { useNotebook } from '@/lib/hooks/use-notebooks'
 import { useNotebookSources } from '@/lib/hooks/use-sources'
 import { useNotes } from '@/lib/hooks/use-notes'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-import { useNotebookColumnsStore } from '@/lib/stores/notebook-columns-store'
 import { useIsDesktop } from '@/lib/hooks/use-media-query'
 import { useTranslation } from '@/lib/hooks/use-translation'
-import { cn } from '@/lib/utils'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { FileText, StickyNote, MessageSquare } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { FileText, StickyNote, MessageSquare, ArrowUpRight } from 'lucide-react'
 import {
   applyBulkSourceContext,
   applyBulkNoteContext,
@@ -50,14 +50,12 @@ export default function NotebookPage() {
   } = useNotebookSources(notebookId)
   const { data: notes, isLoading: notesLoading } = useNotes(notebookId)
 
-  // Get collapse states for dynamic layout
-  const { sourcesCollapsed, notesCollapsed } = useNotebookColumnsStore()
-
   // Detect desktop to avoid double-mounting ChatColumn
   const isDesktop = useIsDesktop()
 
   // Mobile tab state (Sources, Notes, or Chat)
   const [mobileActiveTab, setMobileActiveTab] = useState<'sources' | 'notes' | 'chat'>('chat')
+  const [contextPanel, setContextPanel] = useState<'sources' | 'notes' | null>(null)
 
   // Context selection state
   const [contextSelections, setContextSelections] = useState<ContextSelections>({
@@ -153,12 +151,12 @@ export default function NotebookPage() {
 
   return (
     <AppShell>
-      <div className="flex flex-col flex-1 min-h-0">
-        <div className="flex-shrink-0 p-6 pb-0">
+      <div className="notebook-workspace flex min-h-0 flex-1 flex-col">
+        <div className="flex-shrink-0 px-7 pt-6 lg:px-10 lg:pt-7">
           <NotebookHeader notebook={notebook} />
         </div>
 
-        <div className="flex-1 p-6 pt-6 overflow-x-auto flex flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-x-auto px-7 pb-6 pt-5 lg:px-10">
           {/* Mobile: Tabbed interface - only render on mobile to avoid double-mounting */}
           {!isDesktop && (
             <>
@@ -220,16 +218,86 @@ export default function NotebookPage() {
             </>
           )}
 
-          {/* Desktop: Collapsible columns layout */}
-          <div className={cn(
-            'hidden lg:flex h-full min-h-0 gap-6 transition-all duration-150',
-            'flex-row'
-          )}>
-            {/* Sources Column */}
-            <div className={cn(
-              'transition-all duration-150',
-              sourcesCollapsed ? 'w-12 flex-shrink-0' : 'flex-none basis-1/3'
-            )}>
+          {/* Desktop: one calm studio canvas; context opens only when requested. */}
+          <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+            <div className="min-h-0 flex-1">
+              <ChatColumn
+                notebookId={notebookId}
+                contextSelections={contextSelections}
+                sources={sources}
+                sourcesLoading={sourcesLoading}
+                layout="studio"
+                composerActions={(
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setContextPanel('sources')}
+                      className="gap-1.5 text-xs text-muted-foreground"
+                    >
+                      <FileText className="size-3.5" />
+                      {t('navigation.sources')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setContextPanel('notes')}
+                      className="gap-1.5 text-xs text-muted-foreground"
+                    >
+                      <StickyNote className="size-3.5" />
+                      {t('common.notes')}
+                    </Button>
+                  </>
+                )}
+                emptyActions={(
+                  <div className="mt-8 grid w-full grid-cols-2 gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setContextPanel('sources')}
+                      className="group h-auto justify-start rounded-xl border-border/80 bg-card/80 px-4 py-3.5 text-left shadow-soft hover:-translate-y-px hover:border-clay/35 hover:bg-card hover:shadow-lift"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-clay-tint text-clay-deep">
+                        <FileText className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold">{t('navigation.sources')}</span>
+                        <span className="block text-xs font-normal text-muted-foreground">{sources?.length ?? 0}</span>
+                      </span>
+                      <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setContextPanel('notes')}
+                      className="group h-auto justify-start rounded-xl border-border/80 bg-card/80 px-4 py-3.5 text-left shadow-soft hover:-translate-y-px hover:border-clay/35 hover:bg-card hover:shadow-lift"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <StickyNote className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold">{t('common.notes')}</span>
+                        <span className="block text-xs font-normal text-muted-foreground">{notes?.length ?? 0}</span>
+                      </span>
+                      <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    </Button>
+                  </div>
+                )}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <Dialog open={contextPanel !== null} onOpenChange={(open) => !open && setContextPanel(null)}>
+        <DialogContent className="left-auto right-4 top-4 h-[calc(100vh-2rem)] w-[min(460px,calc(100vw-2rem))] max-w-[460px] translate-x-0 translate-y-0 gap-0 rounded-2xl border-border/70 bg-background/95 p-3 shadow-overlay backdrop-blur-xl sm:max-w-[460px]">
+          <DialogTitle className="sr-only">
+            {contextPanel === 'sources' ? t('navigation.sources') : t('common.notes')}
+          </DialogTitle>
+          <div className="min-h-0 overflow-hidden pt-8">
+            {contextPanel === 'sources' && (
               <SourcesColumn
                 sources={sources}
                 isLoading={sourcesLoading}
@@ -242,14 +310,10 @@ export default function NotebookPage() {
                 hasNextPage={hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}
                 fetchNextPage={fetchNextPage}
+                allowCollapse={false}
               />
-            </div>
-
-            {/* Notes Column */}
-            <div className={cn(
-              'transition-all duration-150',
-              notesCollapsed ? 'w-12 flex-shrink-0' : 'flex-none basis-1/3'
-            )}>
+            )}
+            {contextPanel === 'notes' && (
               <NotesColumn
                 notes={notes}
                 isLoading={notesLoading}
@@ -257,21 +321,12 @@ export default function NotebookPage() {
                 contextSelections={contextSelections.notes}
                 onContextModeChange={handleNoteContextModeChange}
                 onBulkContextModeChange={handleBulkNoteContext}
+                allowCollapse={false}
               />
-            </div>
-
-            {/* Chat Column - always expanded, takes remaining space */}
-            <div className="transition-all duration-150 flex-1 min-w-0 lg:pr-6 lg:-mr-6">
-              <ChatColumn
-                notebookId={notebookId}
-                contextSelections={contextSelections}
-                sources={sources}
-                sourcesLoading={sourcesLoading}
-              />
-            </div>
+            )}
           </div>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   )
 }

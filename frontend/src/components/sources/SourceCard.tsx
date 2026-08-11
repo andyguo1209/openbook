@@ -222,12 +222,12 @@ function SourceCardImpl({
   return (
     <Card
       className={cn(
-        'transition-colors duration-150 shadow-none hover:border-sage/50 group relative cursor-pointer border',
+        'group relative cursor-pointer rounded-xl border border-border/80 bg-card py-4 shadow-soft transition-all duration-150 hover:-translate-y-px hover:border-primary/25 hover:shadow-lift',
         className
       )}
       onClick={handleCardClick}
     >
-      <CardContent className="px-3 py-1">
+      <CardContent className="px-4 py-0">
         {/* Header with status indicator */}
         <div className="flex items-start justify-between gap-3 mb-1">
           <div className="flex-1 min-w-0">

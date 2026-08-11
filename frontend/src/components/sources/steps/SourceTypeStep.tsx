@@ -154,10 +154,11 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
   // Check for batch size limit
   const isOverLimit = itemCount > MAX_BATCH_SIZE
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <FormSection
         title={t('sources.title')}
         description={t('sources.processDescription')}
+        className="mb-0"
       >
         <Controller
           control={control}
@@ -166,23 +167,29 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
             <Tabs 
               value={field.value || ''} 
               onValueChange={(value) => field.onChange(value as 'link' | 'upload' | 'text')}
-              className="w-full"
+              className="w-full gap-5"
             >
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid h-auto w-full grid-cols-3 gap-3 border-0 bg-transparent">
                 {getSourceTypes(t).map((type) => {
                   const Icon = type.icon
                   return (
-                    <TabsTrigger key={type.value} value={type.value} className="gap-2">
-                      <Icon className="h-4 w-4" />
-                      {type.label}
+                    <TabsTrigger
+                      key={type.value}
+                      value={type.value}
+                      className="group -mb-0 h-auto min-h-20 flex-col gap-2 rounded-xl border border-border bg-card px-3 py-4 text-muted-foreground shadow-soft hover:border-primary/35 hover:bg-primary/[0.03] data-[state=active]:border-clay data-[state=active]:bg-clay-tint/45 data-[state=active]:text-clay-deep data-[state=active]:shadow-sm"
+                    >
+                      <span className="flex size-9 items-center justify-center rounded-lg bg-muted transition-colors group-data-[state=active]:bg-clay/10">
+                        <Icon className="size-4" />
+                      </span>
+                      <span>{type.label}</span>
                     </TabsTrigger>
                   )
                 })}
               </TabsList>
               
               {getSourceTypes(t).map((type) => (
-                <TabsContent key={type.value} value={type.value} className="mt-4">
-                  <p className="text-sm text-muted-foreground mb-4">{type.description}</p>
+                <TabsContent key={type.value} value={type.value} className="mt-0 rounded-xl border border-border/80 bg-muted/20 p-5 sm:p-6">
+                  <p className="mb-5 text-sm leading-6 text-muted-foreground">{type.description}</p>
                   
                   {/* Type-specific fields */}
                   {type.value === 'link' && (
@@ -203,7 +210,7 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
                         })}
                         placeholder={t('sources.enterUrlsPlaceholder')}
                         rows={urlCount > 1 ? 6 : 2}
-                        className="font-mono text-sm"
+                        className="min-h-24 resize-y bg-card font-mono text-sm shadow-soft focus-visible:ring-2"
                       />
                       <p className="text-xs text-muted-foreground mt-1">
                         {t('sources.batchUrlHint')}
@@ -251,6 +258,7 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
                         multiple
                         {...register('file')}
                         accept=".pdf,.doc,.docx,.pptx,.ppt,.xlsx,.xls,.txt,.md,.epub,.mp4,.avi,.mov,.wmv,.mp3,.wav,.m4a,.aac,.jpg,.jpeg,.png,.tiff,.zip,.tar,.gz,.html"
+                        className="bg-card shadow-soft"
                       />
                       <p className="text-xs text-muted-foreground mt-1">
                         {t('sources.selectMultipleFilesHint')}
@@ -295,7 +303,8 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
                         id="content"
                         {...register('content')}
                         placeholder={t('sources.textPlaceholder')}
-                        rows={6}
+                        rows={7}
+                        className="resize-y bg-card shadow-soft focus-visible:ring-2"
                         onPaste={handleTextPaste}
                       />
                       {errors.content && (
@@ -322,12 +331,14 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
             ? t('sources.titleRequired')
             : t('sources.titleGenerated')
           }
+          className="rounded-xl border border-border/80 bg-card p-5 shadow-soft sm:p-6"
         >
           <Input
             id="source-title"
             {...register('title')}
             placeholder={t('sources.titlePlaceholder')}
             autoComplete="off"
+            className="bg-background shadow-soft"
           />
           {errors.title && (
             <p className="text-sm text-destructive mt-1">{errors.title.message}</p>
@@ -337,7 +348,7 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
 
       {/* Batch mode indicator */}
       {isBatchMode && (
-        <div className="p-4 rounded-md border border-border">
+        <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
           <div className="flex items-center gap-2 mb-2">
             <Badge variant="default">{t('common.batchMode')}</Badge>
             <span className="text-sm font-medium">

@@ -16,6 +16,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
+import { getLocalizedTransformationTitle } from '@/lib/utils/transformation-label'
 
 interface TransformationPlaygroundProps {
   transformations: Transformation[] | undefined
@@ -67,7 +68,7 @@ export function TransformationPlayground({ transformations, selectedTransformati
                 <SelectContent>
                   {transformations?.map((transformation) => (
                     <SelectItem key={transformation.id} value={transformation.id}>
-                      {transformation.name}
+                      {getLocalizedTransformationTitle(transformation, t)}
                     </SelectItem>
                   ))}
                 </SelectContent>

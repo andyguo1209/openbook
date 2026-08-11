@@ -96,6 +96,127 @@ Learn more about our project at [https://www.open-notebook.ai](https://www.open-
 
 [![Python][Python]][Python-url] [![Next.js][Next.js]][Next-url] [![React][React]][React-url] [![SurrealDB][SurrealDB]][SurrealDB-url] [![LangChain][LangChain]][LangChain-url]
 
+## Local macOS deployment (this machine)
+
+This checkout includes a one-command local development stack for Apple Silicon.
+It starts SurrealDB, the FastAPI backend, the async worker, the Next.js frontend,
+and the local Qwen3-TTS service.
+
+### Start, stop, and inspect
+
+Run these commands from the repository root:
+
+```bash
+./start-local.sh start
+./start-local.sh status
+./start-local.sh restart
+./start-local.sh stop
+```
+
+After startup:
+
+- Open Notebook: <http://127.0.0.1:32145/notebooks>
+- Open Notebook API: <http://127.0.0.1:5055>
+- Qwen3-TTS API: <http://127.0.0.1:8880/v1>
+- SurrealDB: `127.0.0.1:8000`
+
+The startup order is database → Qwen3-TTS → API → worker → frontend.
+Runtime logs for the Open Notebook services are stored under
+`${TMPDIR:-/tmp}/open-notebook-local/logs/`.
+
+### Local Qwen3-TTS
+
+The installed speech model and Open Notebook registration are intentionally
+minimal: only one local TTS model is exposed in the model settings.
+
+| Setting | Value |
+| --- | --- |
+| Runtime | MLX / Apple Metal |
+| Checkpoint | `mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit` |
+| API protocol | OpenAI-compatible `POST /v1/audio/speech` |
+| Open Notebook provider | `openai_compatible` |
+| Registered model | `tts-1-zh` |
+| Open Notebook role | Default text-to-speech model |
+| Bind address | `127.0.0.1:8880` (local machine only) |
+
+Qwen3-TTS runs as the user LaunchAgent `net.hkgai.qwen3-tts`, so the Metal
+process remains independent of the terminal. Its configuration is located at:
+
+```text
+~/Library/LaunchAgents/net.hkgai.qwen3-tts.plist
+```
+
+Its logs are located at:
+
+```text
+~/Library/Logs/qwen3-tts.stdout.log
+~/Library/Logs/qwen3-tts.stderr.log
+```
+
+The local inference server does not require an API key and has no built-in
+authentication. It is therefore deliberately bound to `127.0.0.1`; do not
+change it to `0.0.0.0` without adding an authenticated reverse proxy.
+
+### Test the TTS API
+
+```bash
+curl --fail --show-error \
+  http://127.0.0.1:8880/v1/audio/speech \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "tts-1-zh",
+    "voice": "Vivian",
+    "input": "你好，这是本地 Qwen 三语音服务。",
+    "response_format": "mp3",
+    "speed": 1.0
+  }' \
+  --output qwen3-tts-test.mp3
+```
+
+Useful health and discovery endpoints:
+
+```bash
+curl http://127.0.0.1:8880/health
+curl http://127.0.0.1:8880/v1/models
+curl http://127.0.0.1:8880/v1/audio/voices
+```
+
+Built-in Chinese voices include `Vivian`, `Serena`, `Uncle_Fu`, `Dylan`, and
+`Eric`. The OpenAI-compatible alias `alloy` maps to `Vivian`.
+
+If Open Notebook can generate WAV but MP3 fails, confirm that FFmpeg is
+available at `/opt/homebrew/bin/ffmpeg` and that the LaunchAgent `PATH` includes
+`/opt/homebrew/bin`. If the model itself fails, check the LaunchAgent stderr log
+and restart the stack with `./start-local.sh restart`.
+
+### Local BGE-M3 embeddings
+
+Open Notebook uses the existing local Ollama service for retrieval embeddings.
+The model is registered in Open Notebook and selected as the default embedding
+model; downloading it in Ollama alone is not sufficient.
+
+| Setting | Value |
+| --- | --- |
+| Runtime | Ollama |
+| Ollama endpoint | `http://127.0.0.1:11434` |
+| Ollama model | `bge-m3:latest` |
+| Open Notebook provider | `ollama` |
+| Open Notebook model type | `embedding` |
+| Open Notebook role | Default embedding model |
+| Embedding dimensions | 1024 |
+
+Verify that the daemon and model are available:
+
+```bash
+curl http://127.0.0.1:11434/api/tags
+ollama list
+```
+
+The Open Notebook model test must report `Embedding dimensions: 1024`. If the
+UI says that no embedding model is selected, check
+`GET http://127.0.0.1:5055/api/models/defaults`; `default_embedding_model` must
+contain the registered BGE-M3 model ID rather than `null`.
+
 ## 🚀 Quick Start (2 Minutes)
 
 ### Prerequisites

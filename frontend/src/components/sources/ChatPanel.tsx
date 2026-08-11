@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useState, useRef, useEffect, useId } from 'react'
+import { memo, useCallback, useState, useRef, useEffect, useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -22,6 +22,7 @@ import { convertReferencesToCompactMarkdown, createCompactReferenceLinkComponent
 import { useModalManager } from '@/lib/hooks/use-modal-manager'
 import { toast } from 'sonner'
 import { useTranslation } from '@/lib/hooks/use-translation'
+import { cn } from '@/lib/utils'
 
 interface NotebookContextStats {
   sourcesInsights: number
@@ -53,6 +54,9 @@ interface ChatPanelProps {
   notebookContextStats?: NotebookContextStats
   // Notebook ID for saving notes
   notebookId?: string
+  layout?: 'card' | 'studio'
+  emptyActions?: ReactNode
+  composerActions?: ReactNode
 }
 
 export function ChatPanel({
@@ -72,7 +76,10 @@ export function ChatPanel({
   title,
   contextType = 'source',
   notebookContextStats,
-  notebookId
+  notebookId,
+  layout = 'card',
+  emptyActions,
+  composerActions,
 }: ChatPanelProps) {
   const { t } = useTranslation()
   const [sessionManagerOpen, setSessionManagerOpen] = useState(false)
@@ -103,11 +110,19 @@ export function ChatPanel({
 
   return (
     <>
-    <Card className="flex flex-col h-full flex-1 overflow-hidden">
-      <CardHeader className="pb-3 flex-shrink-0">
+    <Card className={cn(
+      'flex h-full flex-1 flex-col overflow-hidden py-0',
+      layout === 'studio'
+        ? 'border-0 bg-transparent shadow-none'
+        : 'paper-panel rounded-2xl'
+    )}>
+      <CardHeader className={cn(
+        'flex-shrink-0 border-b border-border/60 py-4 pl-5 pr-12',
+        layout === 'studio' && 'sr-only'
+      )}>
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-muted-foreground">
-            <span aria-hidden className="h-3.5 w-[3px] rounded-full bg-teal" />
+          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em] text-foreground/75">
+            <span aria-hidden className="h-4 w-[3px] rounded-full bg-clay" />
             {title || (contextType === 'source' ? t('chat.chatWith', { name: t('navigation.sources') }) : t('chat.chatWith', { name: t('common.notebook') }))}
           </CardTitle>
           {onSelectSession && onCreateSession && onDeleteSession && (
@@ -142,15 +157,40 @@ export function ChatPanel({
         </div>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col min-h-0 p-0">
-        <ScrollArea className="flex-1 min-h-0 px-4" ref={scrollAreaRef}>
-          <div className="space-y-4 py-4">
+        <ScrollArea className={cn('min-h-0 flex-1', layout === 'studio' ? 'px-6' : 'px-4')} ref={scrollAreaRef}>
+          <div className={cn('space-y-4 py-4', layout === 'studio' && 'mx-auto max-w-4xl')}>
             {messages.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">
-                <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-sm">
+              <div className={cn(
+                'mx-auto flex flex-col items-center text-center text-muted-foreground',
+                layout === 'studio' ? 'max-w-2xl py-[clamp(2.5rem,7vh,5rem)]' : 'max-w-md py-16'
+              )}>
+                {layout === 'studio' && (
+                  <>
+                    <span aria-hidden className="mb-2 font-serif text-8xl leading-none text-primary/[0.06]">“</span>
+                    <div className="mb-7 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
+                      <span aria-hidden className="h-px w-8 bg-clay/60" />
+                      <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-soft">
+                        <Bot className="size-4" />
+                      </span>
+                      <span>{t('common.appName')}</span>
+                      <span aria-hidden className="h-px w-8 bg-clay/60" />
+                    </div>
+                  </>
+                )}
+                {layout !== 'studio' && (
+                  <div className="mb-6 flex size-14 items-center justify-center rounded-2xl border border-primary/10 bg-primary/[0.06] text-primary shadow-soft">
+                    <Bot className="size-6" />
+                  </div>
+                )}
+                <p className={cn(
+                  'font-serif text-foreground/90',
+                  layout === 'studio' ? 'text-5xl leading-tight' : 'text-2xl'
+                )}>
                   {t('chat.startConversation', { type: contextType === 'source' ? t('navigation.sources') : t('common.notebook') })}
                 </p>
                 <p className="text-xs mt-2">{t('chat.askQuestions')}</p>
+                {layout === 'studio' && <span aria-hidden className="mt-5 h-[3px] w-12 rounded-full bg-clay" />}
+                {emptyActions}
               </div>
             ) : (
               messages.map((message) => (
@@ -179,7 +219,7 @@ export function ChatPanel({
         </ScrollArea>
 
         {/* Context Indicators */}
-        {contextIndicators && (
+        {contextIndicators && layout !== 'studio' && (
           <div className="border-t px-4 py-2">
             <div className="flex flex-wrap gap-2 text-xs">
               {contextIndicators.sources?.length > 0 && (
@@ -205,7 +245,7 @@ export function ChatPanel({
         )}
 
         {/* Notebook Context Indicator */}
-        {notebookContextStats && (
+        {notebookContextStats && layout !== 'studio' && (
           <ContextIndicator
             sourcesInsights={notebookContextStats.sourcesInsights}
             sourcesFull={notebookContextStats.sourcesFull}
@@ -221,6 +261,8 @@ export function ChatPanel({
           isStreaming={isStreaming}
           modelOverride={modelOverride}
           onModelChange={onModelChange}
+          layout={layout}
+          composerActions={composerActions}
         />
       </CardContent>
     </Card>
@@ -236,13 +278,17 @@ interface ChatComposerProps {
   isStreaming: boolean
   modelOverride?: string
   onModelChange?: (model?: string) => void
+  layout?: 'card' | 'studio'
+  composerActions?: ReactNode
 }
 
 function ChatComposer({
   onSendMessage,
   isStreaming,
   modelOverride,
-  onModelChange
+  onModelChange,
+  layout = 'card',
+  composerActions,
 }: ChatComposerProps) {
   const { t } = useTranslation()
   const chatInputId = useId()
@@ -270,8 +316,51 @@ function ChatComposer({
   const isMac = typeof navigator !== 'undefined' && navigator.userAgent.toUpperCase().indexOf('MAC') >= 0
   const keyHint = isMac ? '⌘+Enter' : 'Ctrl+Enter'
 
+  if (layout === 'studio') {
+    return (
+      <div className="mx-auto mb-5 w-[calc(100%-3rem)] max-w-4xl rounded-2xl border border-primary/45 bg-card/95 p-3 shadow-pop backdrop-blur-xl focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10">
+        <Textarea
+          id={chatInputId}
+          name="chat-message"
+          autoComplete="off"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={t('chat.sendPlaceholder')}
+          disabled={isStreaming}
+          className="min-h-16 max-h-32 resize-none border-0 bg-transparent px-2 py-2 text-base shadow-none focus-visible:ring-0"
+          rows={2}
+        />
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1">
+            {composerActions}
+            {onModelChange && (
+              <ModelSelector
+                currentModel={modelOverride}
+                onModelChange={onModelChange}
+                disabled={isStreaming}
+              />
+            )}
+          </div>
+          <Button
+            onClick={handleSend}
+            disabled={!input.trim() || isStreaming}
+            size="icon"
+            className="size-10 rounded-xl"
+          >
+            {isStreaming ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Send className="size-4" />
+            )}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="flex-shrink-0 p-4 space-y-3 border-t">
+    <div className="flex-shrink-0 space-y-3 border-t p-4">
       {/* Model selector */}
       {onModelChange && (
         <div className="flex items-center justify-between">
@@ -284,7 +373,7 @@ function ChatComposer({
         </div>
       )}
 
-      <div className="flex gap-2 items-end min-w-0">
+        <div className="flex min-w-0 items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-soft focus-within:border-primary/35 focus-within:ring-2 focus-within:ring-primary/10">
         <Textarea
           id={chatInputId}
           name="chat-message"
@@ -294,14 +383,14 @@ function ChatComposer({
           onKeyDown={handleKeyDown}
           placeholder={`${t('chat.sendPlaceholder')} (${t('chat.pressToSend', { key: keyHint })})`}
           disabled={isStreaming}
-          className="flex-1 min-h-[40px] max-h-[100px] resize-none py-2 px-3 min-w-0"
+          className="min-h-[40px] max-h-[100px] min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-2 shadow-none focus-visible:ring-0"
           rows={1}
         />
         <Button
           onClick={handleSend}
           disabled={!input.trim() || isStreaming}
           size="icon"
-          className="h-[40px] w-[40px] flex-shrink-0"
+          className="h-[40px] w-[40px] flex-shrink-0 rounded-lg"
         >
           {isStreaming ? (
             <Loader2 className="h-4 w-4 animate-spin" />

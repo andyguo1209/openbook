@@ -38,6 +38,7 @@ interface SourcesColumnProps {
   hasNextPage?: boolean
   isFetchingNextPage?: boolean
   fetchNextPage?: () => void
+  allowCollapse?: boolean
 }
 
 export function SourcesColumn({
@@ -51,6 +52,7 @@ export function SourcesColumn({
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
+  allowCollapse = true,
 }: SourcesColumnProps) {
   const { t } = useTranslation()
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -151,16 +153,16 @@ export function SourcesColumn({
   return (
     <>
       <CollapsibleColumn
-        isCollapsed={sourcesCollapsed}
+        isCollapsed={allowCollapse ? sourcesCollapsed : false}
         onToggle={toggleSources}
         collapsedIcon={FileText}
         collapsedLabel={t('navigation.sources')}
       >
-        <Card className="h-full flex flex-col flex-1 overflow-hidden">
-          <CardHeader className="pb-3 flex-shrink-0">
+        <Card className="paper-panel h-full flex flex-col flex-1 overflow-hidden rounded-2xl py-0">
+          <CardHeader className="flex-shrink-0 border-b border-border/60 px-5 py-4">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-muted-foreground">
-                <span aria-hidden className="h-3.5 w-[3px] rounded-full bg-sage" />
+              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em] text-foreground/75">
+                <span aria-hidden className="h-4 w-[3px] rounded-full bg-clay" />
                 {t('navigation.sources')}
               </CardTitle>
               <div className="flex items-center gap-2">
@@ -187,7 +189,7 @@ export function SourcesColumn({
                 )}
                 <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
                   <DropdownMenuTrigger asChild>
-                    <Button size="sm">
+                    <Button size="sm" className="rounded-lg bg-clay text-white shadow-sm hover:bg-clay-deep">
                       <Plus className="h-4 w-4 mr-2" />
                       {t('sources.addSource')}
                       <ChevronDown className="h-4 w-4 ml-2" />
@@ -204,12 +206,12 @@ export function SourcesColumn({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                {collapseButton}
+                {allowCollapse && collapseButton}
               </div>
             </div>
           </CardHeader>
 
-          <CardContent ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0">
+          <CardContent ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0 px-5 py-5">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
                 <LoadingSpinner />

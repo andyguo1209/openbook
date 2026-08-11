@@ -24,6 +24,7 @@
   --font-sans: var(--font-instrument-sans), "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-spline-mono), ui-monospace, "SF Mono", Menlo, monospace;
   --font-display: var(--font-bricolage), "Avenir Next", "Trebuchet MS", sans-serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -119,11 +120,11 @@
   --color-ctx-insights: var(--ctx-insights);
   --color-ctx-insights-tint: var(--ctx-insights-tint);
 
-  /* shape — squared: instrument, not toy; floor is 4px */
-  --radius-sm: 4px;
-  --radius-md: 5px;
-  --radius-lg: 5px;
-  --radius-xl: 6px;
+  /* shape — softly rounded, like paper cards and bound notebooks */
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   /* depth — hairlines separate; popovers own the one real shadow */
   --shadow-soft: var(--shadow-soft);
@@ -167,32 +168,32 @@
   --violet-deep: #57408a;
   --violet-tint: #ebe5f5;
 
-  --clay: #b0451f;
-  --clay-deep: #93330f;
-  --clay-tint: #f5e4db;
+  --clay: #dc6b47;
+  --clay-deep: #bf5434;
+  --clay-tint: #f8e5dc;
 
   /* --------------------------------------------------------------
      semantic raws — surfaces, ink, hairlines, action, danger
      -------------------------------------------------------------- */
-  --bg: #f5f5f2;
-  --bg-deep: #eeeee9;
-  --surface: #fefefc;
+  --bg: #f7f4ed;
+  --bg-deep: #eee9de;
+  --surface: #fffdf8;
   --surface-raised: #ffffff;
-  --surface-recessed: #f4f4f0;
-  --surface-sunken: #ecece7;
+  --surface-recessed: #f3efe6;
+  --surface-sunken: #ebe5d9;
 
-  --ink: #23252a;
-  --ink-soft: #565a61;
-  --ink-faint: #878b92;
+  --ink: #1e2924;
+  --ink-soft: #5e655f;
+  --ink-faint: #898d87;
   --ink-faintest: #a8abb1;
 
-  --line: #e0e0da;
-  --line-soft: #e8e8e2;
+  --line: #ddd6c8;
+  --line-soft: #e9e3d8;
   --line-strong: #23252a;
 
-  --primary: #2e6b4f;
-  --primary-hover: #245740;
-  --on-primary: #f1f8f3;
+  --primary: #174c3f;
+  --primary-hover: #103c32;
+  --on-primary: #fffaf0;
 
   --danger: #b0432d;
   --danger-deep: #93341f;
@@ -208,10 +209,10 @@
   --best-match-ring: rgba(14, 114, 104, 0.16);
 
   /* depth */
-  --shadow-soft: 0 1px 2px rgba(35, 37, 42, 0.06);
-  --shadow-lift: 0 1px 3px rgba(35, 37, 42, 0.1);
-  --shadow-pop: 0 1px 2px rgba(35, 37, 42, 0.08), 0 8px 26px rgba(35, 37, 42, 0.13);
-  --shadow-overlay: 0 2px 6px rgba(35, 37, 42, 0.1), 0 16px 44px rgba(35, 37, 42, 0.18);
+  --shadow-soft: 0 2px 10px rgba(45, 54, 48, 0.045);
+  --shadow-lift: 0 8px 24px rgba(45, 54, 48, 0.08);
+  --shadow-pop: 0 2px 8px rgba(45, 54, 48, 0.08), 0 16px 36px rgba(45, 54, 48, 0.12);
+  --shadow-overlay: 0 6px 18px rgba(34, 43, 38, 0.12), 0 28px 72px rgba(34, 43, 38, 0.2);
 
   /* --------------------------------------------------------------
      aliases — re-resolve automatically in dark; defined once
@@ -262,7 +263,7 @@
   /* --------------------------------------------------------------
      shadcn semantic slots — the contract existing components use
      -------------------------------------------------------------- */
-  --radius: 5px;
+  --radius: 10px;
   --background: var(--bg);
   --foreground: var(--ink);
   --card: var(--surface);
@@ -285,13 +286,13 @@
   --chart-3: var(--gold);
   --chart-4: var(--plum);
   --chart-5: var(--slate);
-  --sidebar: var(--bg-deep);
-  --sidebar-foreground: var(--ink);
+  --sidebar: #123f35;
+  --sidebar-foreground: #f7f1e6;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--on-primary);
-  --sidebar-accent: var(--surface);
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--line);
+  --sidebar-accent: #285549;
+  --sidebar-accent-foreground: #fffaf0;
+  --sidebar-border: #2a554b;
   --sidebar-ring: var(--teal);
 }
 
@@ -410,6 +411,22 @@
 
   .sidebar-menu-item:hover {
     background-color: var(--sidebar-accent) !important;
+  }
+
+  .notebook-workspace {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(circle at 88% -8%, rgba(220, 107, 71, 0.12), transparent 26rem),
+      radial-gradient(circle at 10% 112%, rgba(23, 76, 63, 0.08), transparent 30rem),
+      radial-gradient(rgba(30, 41, 36, 0.1) 0.6px, transparent 0.6px);
+    background-size: auto, auto, 18px 18px;
+  }
+
+  .paper-panel {
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    border-color: color-mix(in srgb, var(--border) 88%, transparent);
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(10px);
   }
 
   /* Cards separate with hairlines, not shadows; hover raises the surface */

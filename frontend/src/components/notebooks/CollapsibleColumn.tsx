@@ -21,40 +21,33 @@ export function CollapsibleColumn({
   collapsedLabel,
   children,
 }: CollapsibleColumnProps) {
-  const isCJK = /[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/.test(collapsedLabel);
-
   if (isCollapsed) {
     return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              onClick={onToggle}
-              className={cn(
-                'flex flex-col items-center justify-center gap-3',
-                'w-12 h-full min-h-0',
-                'border rounded-lg',
-                'bg-card hover:bg-accent/50',
-                'transition-all duration-150',
-                'cursor-pointer group',
-                'py-6'
-              )}
-              aria-label={`Expand ${collapsedLabel}`}
-            >
-              <CollapsedIcon className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0" />
-              <div
-                className="text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap"
-                style={{ writingMode: 'vertical-rl', transform: isCJK ? 'none' : 'rotate(180deg)', textOrientation: 'mixed' }}
+      <>
+        <div className="h-full min-h-0 lg:hidden">{children}</div>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={onToggle}
+                className={cn(
+                  'group hidden h-12 w-full items-center gap-3 rounded-xl border border-border/80 bg-card px-4 shadow-soft',
+                  'cursor-pointer transition-all duration-150 hover:border-primary/25 hover:bg-accent/50 lg:flex'
+                )}
+                aria-label={`Expand ${collapsedLabel}`}
               >
-                {collapsedLabel}
-              </div>
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="right">
-            <p>Expand {collapsedLabel}</p>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+                <CollapsedIcon className="size-4 shrink-0 text-clay transition-colors" />
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors group-hover:text-foreground">
+                  {collapsedLabel}
+                </span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left">
+              <p>Expand {collapsedLabel}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </>
     )
   }
 

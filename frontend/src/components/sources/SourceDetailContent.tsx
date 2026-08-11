@@ -67,12 +67,15 @@ import { toast } from 'sonner'
 import { useTranslation } from '@/lib/hooks/use-translation'
 import { SourceInsightDialog } from '@/components/sources/SourceInsightDialog'
 import { NotebookAssociations } from '@/components/sources/NotebookAssociations'
+import { cn } from '@/lib/utils'
+import { getLocalizedTransformationTitle } from '@/lib/utils/transformation-label'
 
 interface SourceDetailContentProps {
   sourceId: string
   showChatButton?: boolean
   onChatClick?: () => void
   onClose?: () => void
+  layout?: 'default' | 'workspace'
 }
 
 const safeExternalHref = (url: string | null | undefined): string | null => {
@@ -98,7 +101,8 @@ function SourceDetailContentInner({
   sourceId,
   showChatButton = false,
   onChatClick,
-  onClose
+  onClose,
+  layout = 'default',
 }: SourceDetailContentProps) {
   const { t, language } = useTranslation()
   const queryClient = useQueryClient()
@@ -408,32 +412,59 @@ function SourceDetailContentInner({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div
+      className={cn(
+        'flex h-full flex-col',
+        layout === 'workspace' && 'paper-panel min-h-full rounded-3xl border p-6 lg:p-8'
+      )}
+    >
       {/* Header */}
-      <div className="pb-5 pr-10">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
+      <div className={cn('pb-5 pr-10', layout === 'workspace' && 'border-b border-border/60 pb-6 pr-0')}>
+        <div className="flex items-start justify-between gap-5">
+          <div className="flex min-w-0 flex-1 items-start gap-4">
+            {layout === 'workspace' && (
+              <span className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl bg-clay/10 text-clay">
+                {getSourceIcon()}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
             <InlineEdit
               value={source.title || ''}
               onSave={handleUpdateTitle}
-              className="text-2xl font-bold"
-              inputClassName="text-2xl font-bold"
+              className={cn('text-2xl font-bold', layout === 'workspace' && 'font-serif text-3xl font-medium leading-tight')}
+              inputClassName={cn('text-2xl font-bold', layout === 'workspace' && 'text-3xl font-medium')}
               placeholder={t('sources.titlePlaceholder')}
               emptyText={t('sources.untitledSource')}
             />
-            <p className="mt-1 font-mono text-xs text-muted-foreground">
-              {t('sources.id')}: {source.id}
-            </p>
+              {layout === 'workspace' ? (
+                <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className="capitalize">{getSourceType()}</span>
+                  <span aria-hidden>·</span>
+                  <span>{source.embedded ? t('sources.embedded') : t('sources.notEmbedded')}</span>
+                </p>
+              ) : (
+                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                  {t('sources.id')}: {source.id}
+                </p>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {getSourceIcon()}
-            <Badge variant="secondary" className="text-sm">
-              {getSourceType()}
-            </Badge>
+          <div className="flex shrink-0 items-center gap-2">
+            {layout !== 'workspace' && getSourceIcon()}
+            {layout !== 'workspace' && (
+              <Badge variant="secondary" className="text-sm">
+                {getSourceType()}
+              </Badge>
+            )}
 
             {/* Chat with source button - only in modal */}
             {showChatButton && onChatClick && (
-              <Button variant="outline" size="sm" onClick={onChatClick}>
+              <Button
+                variant={layout === 'workspace' ? 'default' : 'outline'}
+                size="sm"
+                onClick={onChatClick}
+                className={cn(layout === 'workspace' && 'h-10 rounded-xl px-4 shadow-sm')}
+              >
                 <MessageSquare className="h-4 w-4 mr-2" />
                 {t('chat.chatWith', { name: t('navigation.sources') })}
               </Button>
@@ -484,18 +515,36 @@ function SourceDetailContentInner({
       </div>
 
       {/* Tabs Content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className={cn('flex-1 overflow-y-auto', layout === 'workspace' && 'overflow-visible pt-5')}>
         <Tabs defaultValue="content" className="w-full">
-          <TabsList className="w-full sticky top-0 z-10 bg-card">
-            <TabsTrigger value="content">{t('sources.content')}</TabsTrigger>
-            <TabsTrigger value="insights">
+          <TabsList
+            className={cn(
+              'w-full sticky top-0 z-10 bg-card',
+              layout === 'workspace' && 'relative top-auto h-11 w-fit gap-1 rounded-xl border bg-muted/45 p-1'
+            )}
+          >
+            <TabsTrigger
+              value="content"
+              className={cn(layout === 'workspace' && 'rounded-lg border-0 px-5 data-[state=active]:border-0 data-[state=active]:bg-card data-[state=active]:shadow-sm')}
+            >
+              {t('sources.content')}
+            </TabsTrigger>
+            <TabsTrigger
+              value="insights"
+              className={cn(layout === 'workspace' && 'rounded-lg border-0 px-5 data-[state=active]:border-0 data-[state=active]:bg-card data-[state=active]:shadow-sm')}
+            >
               {t('common.insights')} {insights.length > 0 && `(${insights.length})`}
             </TabsTrigger>
-            <TabsTrigger value="details">{t('sources.details')}</TabsTrigger>
+            <TabsTrigger
+              value="details"
+              className={cn(layout === 'workspace' && 'rounded-lg border-0 px-5 data-[state=active]:border-0 data-[state=active]:bg-card data-[state=active]:shadow-sm')}
+            >
+              {t('sources.details')}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="content" className="mt-5">
-            <section>
+            <section className={cn(layout === 'workspace' && 'rounded-2xl border border-border/70 bg-background/45 p-6 lg:p-8')}>
               {externalHref && !isYouTubeUrl && (
                 <p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
                   <LinkIcon className="h-3.5 w-3.5 shrink-0" />
@@ -542,7 +591,7 @@ function SourceDetailContentInner({
           </TabsContent>
 
           <TabsContent value="insights" className="mt-5">
-            <section>
+            <section className={cn(layout === 'workspace' && 'rounded-2xl border border-border/70 bg-background/45 p-6')}>
               <div className="flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-[15.5px] font-medium">
                   <Lightbulb className="h-4 w-4 text-teal" />
@@ -576,7 +625,7 @@ function SourceDetailContentInner({
                     <SelectContent>
                       {transformations.map((trans) => (
                         <SelectItem key={trans.id} value={trans.id}>
-                          {trans.title || trans.name}
+                          {getLocalizedTransformationTitle(trans, t)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -646,7 +695,7 @@ function SourceDetailContentInner({
           </TabsContent>
 
           <TabsContent value="details" className="mt-5">
-            <section className="space-y-5">
+            <section className={cn('space-y-5', layout === 'workspace' && 'rounded-2xl border border-border/70 bg-background/45 p-6')}>
               <h3 className="text-[15.5px] font-medium">{t('sources.details')}</h3>
               <div className="space-y-5">
                 {/* Embedding Alert */}
@@ -708,8 +757,8 @@ function SourceDetailContentInner({
                     <div className="space-y-2">
                       <h3 className="text-sm font-medium">{t('sources.uploadedFile')}</h3>
                       <div className="flex flex-wrap items-center gap-2">
-                        <code className="rounded bg-muted px-2 py-1 text-sm">
-                          {source.asset.file_path}
+                        <code className="min-w-0 truncate rounded-lg bg-muted px-3 py-2 text-sm">
+                          {extractFilename(source.asset.file_path, source.title || t('sources.uploadedFile'))}
                         </code>
                         <Button
                           size="sm"
@@ -758,8 +807,8 @@ function SourceDetailContentInner({
                       </Badge>
                     </div>
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className={cn(layout === 'workspace' && 'rounded-xl border border-border/60 bg-card/70 p-4')}>
                       <p className="text-xs font-medium text-muted-foreground">{t('common.created_label')}</p>
                       <p className="text-sm">
                         {formatDistanceToNow(new Date(source.created), {
@@ -771,7 +820,7 @@ function SourceDetailContentInner({
                         {new Date(source.created).toLocaleString()}
                       </p>
                     </div>
-                    <div>
+                    <div className={cn(layout === 'workspace' && 'rounded-xl border border-border/60 bg-card/70 p-4')}>
                       <p className="text-xs font-medium text-muted-foreground">{t('common.updated_label')}</p>
                       <p className="text-sm">
                         {formatDistanceToNow(new Date(source.updated), {

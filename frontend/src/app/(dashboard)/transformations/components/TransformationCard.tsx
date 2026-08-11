@@ -11,6 +11,7 @@ import { Transformation } from '@/lib/types/transformations'
 import { useDeleteTransformation } from '@/lib/hooks/use-transformations'
 import { useTranslation } from '@/lib/hooks/use-translation'
 import { cn } from '@/lib/utils'
+import { getLocalizedTransformationTitle } from '@/lib/utils/transformation-label'
 
 interface TransformationCardProps {
   transformation: Transformation
@@ -43,7 +44,7 @@ export function TransformationCard({ transformation, onPlayground, onEdit }: Tra
                     <ChevronRight className="h-5 w-5" />
                   )}
                   <div className="flex flex-col">
-                    <span className="font-semibold">{transformation.name}</span>
+                    <span className="font-semibold">{getLocalizedTransformationTitle(transformation, t)}</span>
                     {!isExpanded && transformation.description && (
                       <span className="text-sm text-muted-foreground">{transformation.description}</span>
                     )}
@@ -83,7 +84,7 @@ export function TransformationCard({ transformation, onPlayground, onEdit }: Tra
             <CardContent className="space-y-4">
               <div>
                 <p className="text-sm text-muted-foreground">{t('common.title')}</p>
-                <p className="text-sm font-medium">{transformation.title || t('sources.untitledSource')}</p>
+                <p className="text-sm font-medium">{getLocalizedTransformationTitle(transformation, t) || t('sources.untitledSource')}</p>
               </div>
 
               {transformation.description && (

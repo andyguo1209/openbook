@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { LoaderIcon, CheckCircleIcon, XCircleIcon } from 'lucide-react'
+import { LoaderIcon, CheckCircleIcon, XCircleIcon, Layers3Icon, ArrowLeftIcon, ArrowRightIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -534,15 +534,22 @@ export function AddSourceDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[700px] p-0">
-        <DialogHeader className="px-6 pt-6 pb-0">
-          <DialogTitle>{t('sources.addNew')}</DialogTitle>
-          <DialogDescription>
-            {t('sources.processDescription')}
-          </DialogDescription>
+      <DialogContent className="flex h-[min(760px,calc(100vh-2rem))] w-[min(900px,calc(100vw-2rem))] max-w-[900px] flex-col gap-0 overflow-hidden rounded-2xl border-border/70 p-0 shadow-overlay sm:max-w-[900px]">
+        <DialogHeader className="shrink-0 border-b border-border/60 px-6 py-5 pr-14 sm:px-8">
+          <div className="flex items-center gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Layers3Icon className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <DialogTitle className="font-serif text-xl leading-7">{t('sources.addNew')}</DialogTitle>
+              <DialogDescription className="mt-0.5 leading-5">
+                {t('sources.processDescription')}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="min-w-0">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <WizardContainer
             currentStep={currentStep}
             steps={WIZARD_STEPS}
@@ -585,11 +592,12 @@ export function AddSourceDialog({
           </WizardContainer>
 
           {/* Navigation */}
-          <div className="flex justify-between items-center px-6 py-4 border-t border-border">
+          <div className="flex shrink-0 items-center justify-between border-t border-border/70 bg-card px-6 py-4 sm:px-8">
             <Button 
               type="button" 
-              variant="outline" 
+              variant="ghost" 
               onClick={handleClose}
+              className="text-muted-foreground hover:text-foreground"
             >
               {t('common.cancel')}
             </Button>
@@ -600,7 +608,9 @@ export function AddSourceDialog({
                   type="button"
                   variant="outline"
                   onClick={handlePrevStep}
+                  className="min-w-24"
                 >
+                  <ArrowLeftIcon className="size-4" />
                   {t('common.back')}
                 </Button>
               )}
@@ -612,8 +622,10 @@ export function AddSourceDialog({
                   variant="outline"
                   onClick={(e) => handleNextStep(e)}
                   disabled={!currentStepValid}
+                  className="min-w-24"
                 >
                   {t('common.next')}
+                  <ArrowRightIcon className="size-4" />
                 </Button>
               )}
 
@@ -621,7 +633,7 @@ export function AddSourceDialog({
               <Button
                 type="submit"
                 disabled={!currentStepValid || createSource.isPending}
-                className="min-w-[120px]"
+                className="min-w-[120px] bg-clay text-white shadow-sm hover:bg-clay-deep"
               >
                 {createSource.isPending ? t('common.adding') : t('common.done')}
               </Button>
