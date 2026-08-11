@@ -65,7 +65,7 @@ start_all() {
   wait_for_port 8000 || { echo "Database failed. See $LOG_DIR/database.log"; return 1; }
   echo "  ✓ Database: 8000"
 
-  start_service api "$PROJECT_DIR/.venv/bin/python" "$PROJECT_DIR/run_api.py"
+  start_service api /usr/bin/env API_RELOAD=false "$PROJECT_DIR/.venv/bin/python" "$PROJECT_DIR/run_api.py"
   wait_for_port 5055 || { echo "API failed. See $LOG_DIR/api.log"; return 1; }
   echo "  ✓ API: 5055"
 
@@ -74,7 +74,7 @@ start_all() {
   pid_is_running worker || { echo "Worker failed. See $LOG_DIR/worker.log"; return 1; }
   echo "  ✓ Worker"
 
-  start_service frontend "$NODE_BIN" "$PROJECT_DIR/frontend/node_modules/next/dist/bin/next" dev "$PROJECT_DIR/frontend" --hostname 127.0.0.1 --port "$FRONTEND_PORT"
+  start_service frontend "$NODE_BIN" "$PROJECT_DIR/frontend/node_modules/next/dist/bin/next" dev "$PROJECT_DIR/frontend" --webpack --hostname 127.0.0.1 --port "$FRONTEND_PORT"
   wait_for_port "$FRONTEND_PORT" 80 || { echo "Frontend failed. See $LOG_DIR/frontend.log"; return 1; }
   echo "  ✓ Frontend: $FRONTEND_PORT"
 

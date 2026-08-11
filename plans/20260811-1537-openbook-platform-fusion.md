@@ -1,6 +1,6 @@
 ---
 title: "OpenBook 旧平台与学习闭环融合实施计划"
-status: in_progress
+status: complete
 created_at: "2026-08-11T15:37:24+08:00"
 project: "openbook"
 supersedes: ""
@@ -41,3 +41,11 @@ tags: [fusion, migration, open-notebook, learning-loop, cleanup]
 - 4173 原型在切换前保持可运行，不覆盖其数据库和上传目录。
 - 废纸篓副本在最终验收前不永久删除。
 - 分阶段提交，任何阶段可回退到两个快照分支。
+
+# 完成结果
+
+- 融合分支已切换到真实工作区，唯一入口为 `http://127.0.0.1:4173`；旧端口 `32145` 不再监听或自动启动。
+- SurrealDB schema 已从 23 升级到 24，原有数学 Notebook 与教材资料已在融合界面完成读取验收，旧教材路径已修复。
+- 旧原型 SQLite、旧运行环境、日志和旧仓库已移入废纸篓；安全快照分支保留完整回退能力，未永久删除用户数据。
+- 后端 673 项测试、前端 144 项测试、TypeScript、生产构建和浏览器业务验收通过；ESLint 为 0 error、5 个继承 warning，运行日志无 4xx/5xx 或 traceback。
+- 本地启动脚本已统一启动 SurrealDB、API 与 Next.js，API 关闭开发 reload，前端固定使用 webpack，避免重复进程和构建根目录误判。

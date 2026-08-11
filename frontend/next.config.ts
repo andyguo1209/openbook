@@ -11,6 +11,10 @@ const allowedDevOrigins = process.env.NEXT_ALLOWED_DEV_ORIGINS
 const nextConfig: NextConfig = {
   // Enable standalone output for optimized Docker deployment
   output: "standalone",
+  outputFileTracingRoot: __dirname,
+  turbopack: {
+    root: __dirname,
+  },
 
   // Keep the local development toolbar from covering application controls.
   devIndicators: false,
