@@ -1,0 +1,22 @@
+-- Migration 24 rollback: remove learning loop and multi-user ownership schema.
+
+REMOVE EVENT IF EXISTS notebook_learning_delete ON TABLE notebook;
+REMOVE TABLE IF EXISTS learning_reflection;
+REMOVE TABLE IF EXISTS reinforcement_attempt;
+REMOVE TABLE IF EXISTS learning_mistake;
+REMOVE TABLE IF EXISTS learning_answer;
+REMOVE TABLE IF EXISTS learning_question;
+REMOVE TABLE IF EXISTS learning_exam;
+REMOVE TABLE IF EXISTS learning_map;
+REMOVE TABLE IF EXISTS learning_topic;
+REMOVE INDEX IF EXISTS idx_note_owner ON TABLE note;
+REMOVE INDEX IF EXISTS idx_source_owner ON TABLE source;
+REMOVE INDEX IF EXISTS idx_notebook_owner ON TABLE notebook;
+REMOVE FIELD IF EXISTS owner ON TABLE chat_session;
+REMOVE FIELD IF EXISTS owner ON TABLE note;
+REMOVE FIELD IF EXISTS owner ON TABLE source;
+REMOVE FIELD IF EXISTS active_step ON TABLE notebook;
+REMOVE FIELD IF EXISTS owner ON TABLE notebook;
+REMOVE TABLE IF EXISTS auth_session;
+REMOVE TABLE IF EXISTS app_user;
+

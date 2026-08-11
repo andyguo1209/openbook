@@ -56,7 +56,7 @@ A feature request that conflicts with the IS NOT list or a principle gets closed
 
 Decisions about the future we haven't made yet — recorded as "which door to keep open":
 
-- **Single-user first, multi-user compatible.** Open Notebook is a single-user tool today, but multi-user is under active consideration ([#712](https://github.com/lfnovo/open-notebook/issues/712)). New features must not gratuitously preclude multi-user (schema, auth, data scoping) ([PDR-001](docs/7-DEVELOPMENT/decisions/PDR-001-single-user-first.md)).
+- **Local multi-user learning workspaces.** Administrators enroll users; notebooks, sources, progress, assessments, and files are ownership-scoped. Public registration and a mandatory external identity provider remain out of scope ([PDR-003](docs/7-DEVELOPMENT/decisions/PDR-003-multi-user-learning-workspaces.md)).
 - **Portable by default.** Provider-exclusive capabilities (including paid-only ones) are on the table for the future — deliberately, via PDR, never by accident ([PDR-002](docs/7-DEVELOPMENT/decisions/PDR-002-provider-agnostic-core.md)).
 
 ### Horizon
@@ -66,7 +66,7 @@ The big clusters under consideration — direction, not roadmap; no dates. Each 
 | Cluster | What it is | Where |
 |---|---|---|
 | **Platform v-next** | SurrealDB v3 migration, possible frontend/backend Docker image split, possible Surreal Commands → Celery move — evaluated together as one coordinated breaking change | [#372](https://github.com/lfnovo/open-notebook/issues/372) · [#378](https://github.com/lfnovo/open-notebook/issues/378) · [#381](https://github.com/lfnovo/open-notebook/issues/381) |
-| **Multi-user** | Deep platform redesign: auth, data scoping, what "multi-user" means for a self-hosted tool | [#712](https://github.com/lfnovo/open-notebook/issues/712) |
+| **Multi-user hardening** | Local accounts, ownership migration, administrator operations, and security verification across every platform surface | [PDR-003](docs/7-DEVELOPMENT/decisions/PDR-003-multi-user-learning-workspaces.md) |
 | **Content modes & artifacts** | The output side: generated artifacts, videos, explainers, presentations, mind maps — as one coherent product surface, not a pile of features | [#203](https://github.com/lfnovo/open-notebook/issues/203) |
 | **Agents operating Open Notebook** | Role inversion via MCP: AI agents use Open Notebook on the user's behalf — the platform becomes the research memory of agents, not just a UI | [#878](https://github.com/lfnovo/open-notebook/issues/878) · [#693](https://github.com/lfnovo/open-notebook/issues/693) · [#973](https://github.com/lfnovo/open-notebook/issues/973) |
 

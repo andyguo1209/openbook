@@ -1,0 +1,160 @@
+-- Migration 24: multi-user ownership and notebook-scoped learning loop.
+
+DEFINE TABLE IF NOT EXISTS app_user SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS username ON TABLE app_user TYPE string;
+DEFINE FIELD IF NOT EXISTS display_name ON TABLE app_user TYPE string;
+DEFINE FIELD IF NOT EXISTS password_hash ON TABLE app_user TYPE string;
+DEFINE FIELD IF NOT EXISTS role ON TABLE app_user TYPE string ASSERT $value IN ["admin", "learner"];
+DEFINE FIELD IF NOT EXISTS status ON TABLE app_user TYPE string ASSERT $value IN ["active", "disabled"];
+DEFINE FIELD IF NOT EXISTS must_change_password ON TABLE app_user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS created ON TABLE app_user TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE app_user TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_app_user_username ON TABLE app_user FIELDS username UNIQUE;
+
+DEFINE TABLE IF NOT EXISTS auth_session SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE auth_session TYPE record<app_user>;
+DEFINE FIELD IF NOT EXISTS token_hash ON TABLE auth_session TYPE string;
+DEFINE FIELD IF NOT EXISTS csrf_token_hash ON TABLE auth_session TYPE string;
+DEFINE FIELD IF NOT EXISTS expires_at ON TABLE auth_session TYPE datetime;
+DEFINE FIELD IF NOT EXISTS last_seen_at ON TABLE auth_session TYPE datetime;
+DEFINE FIELD IF NOT EXISTS revoked_at ON TABLE auth_session TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS created ON TABLE auth_session TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE auth_session TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_auth_session_token_hash ON TABLE auth_session FIELDS token_hash UNIQUE;
+DEFINE INDEX IF NOT EXISTS idx_auth_session_owner ON TABLE auth_session FIELDS owner;
+DEFINE INDEX IF NOT EXISTS idx_auth_session_expires ON TABLE auth_session FIELDS expires_at;
+
+-- Existing records remain ownerless until the explicit migration assigns the
+-- bootstrap administrator. New API writes require an owner in application code.
+DEFINE FIELD IF NOT EXISTS owner ON TABLE notebook TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS active_step ON TABLE notebook TYPE string DEFAULT "sources" ASSERT $value IN ["sources", "learn", "assess", "reinforce"];
+DEFINE FIELD IF NOT EXISTS owner ON TABLE source TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE note TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE chat_session TYPE option<record<app_user>>;
+DEFINE INDEX IF NOT EXISTS idx_notebook_owner ON TABLE notebook FIELDS owner;
+DEFINE INDEX IF NOT EXISTS idx_source_owner ON TABLE source FIELDS owner;
+DEFINE INDEX IF NOT EXISTS idx_note_owner ON TABLE note FIELDS owner;
+
+DEFINE TABLE IF NOT EXISTS learning_topic SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS notebook ON TABLE learning_topic TYPE record<notebook>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE learning_topic TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS title ON TABLE learning_topic TYPE string;
+DEFINE FIELD IF NOT EXISTS summary ON TABLE learning_topic TYPE string;
+DEFINE FIELD IF NOT EXISTS source_titles ON TABLE learning_topic TYPE array<string> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS status ON TABLE learning_topic TYPE string DEFAULT "not_started" ASSERT $value IN ["not_started", "learning", "needs_review", "mastered"];
+DEFINE FIELD IF NOT EXISTS position ON TABLE learning_topic TYPE int;
+DEFINE FIELD IF NOT EXISTS created ON TABLE learning_topic TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE learning_topic TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_learning_topic_notebook_position ON TABLE learning_topic FIELDS notebook, position;
+DEFINE INDEX IF NOT EXISTS idx_learning_topic_owner ON TABLE learning_topic FIELDS owner;
+
+DEFINE TABLE IF NOT EXISTS learning_map SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS notebook ON TABLE learning_map TYPE record<notebook>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE learning_map TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS summary ON TABLE learning_map TYPE string;
+DEFINE FIELD IF NOT EXISTS nodes ON TABLE learning_map FLEXIBLE TYPE array<object> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS edges ON TABLE learning_map FLEXIBLE TYPE array<object> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS strategies ON TABLE learning_map TYPE array<string> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS created ON TABLE learning_map TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE learning_map TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_learning_map_notebook ON TABLE learning_map FIELDS notebook UNIQUE;
+DEFINE INDEX IF NOT EXISTS idx_learning_map_owner ON TABLE learning_map FIELDS owner;
+
+DEFINE TABLE IF NOT EXISTS learning_exam SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS notebook ON TABLE learning_exam TYPE record<notebook>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE learning_exam TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS title ON TABLE learning_exam TYPE string;
+DEFINE FIELD IF NOT EXISTS status ON TABLE learning_exam TYPE string DEFAULT "draft" ASSERT $value IN ["draft", "in_progress", "submitted"];
+DEFINE FIELD IF NOT EXISTS config ON TABLE learning_exam FLEXIBLE TYPE object DEFAULT {};
+DEFINE FIELD IF NOT EXISTS total_points ON TABLE learning_exam TYPE number DEFAULT 0;
+DEFINE FIELD IF NOT EXISTS score ON TABLE learning_exam TYPE option<number>;
+DEFINE FIELD IF NOT EXISTS submitted_at ON TABLE learning_exam TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS created ON TABLE learning_exam TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE learning_exam TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_learning_exam_notebook ON TABLE learning_exam FIELDS notebook, created;
+DEFINE INDEX IF NOT EXISTS idx_learning_exam_owner ON TABLE learning_exam FIELDS owner;
+
+DEFINE TABLE IF NOT EXISTS learning_question SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS exam ON TABLE learning_question TYPE record<learning_exam>;
+DEFINE FIELD IF NOT EXISTS notebook ON TABLE learning_question TYPE record<notebook>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE learning_question TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS position ON TABLE learning_question TYPE int;
+DEFINE FIELD IF NOT EXISTS question_type ON TABLE learning_question TYPE string ASSERT $value IN ["single_choice", "multiple_choice", "true_false", "fill_blank", "short_answer", "essay"];
+DEFINE FIELD IF NOT EXISTS topic ON TABLE learning_question TYPE string;
+DEFINE FIELD IF NOT EXISTS difficulty ON TABLE learning_question TYPE string ASSERT $value IN ["easy", "medium", "hard"];
+DEFINE FIELD IF NOT EXISTS prompt ON TABLE learning_question TYPE string;
+DEFINE FIELD IF NOT EXISTS options ON TABLE learning_question TYPE array<string> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS answer ON TABLE learning_question FLEXIBLE TYPE any;
+DEFINE FIELD IF NOT EXISTS rubric ON TABLE learning_question FLEXIBLE TYPE array<object> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS explanation ON TABLE learning_question TYPE string;
+DEFINE FIELD IF NOT EXISTS source_title ON TABLE learning_question TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS points ON TABLE learning_question TYPE number;
+DEFINE FIELD IF NOT EXISTS created ON TABLE learning_question TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE learning_question TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_learning_question_exam_position ON TABLE learning_question FIELDS exam, position UNIQUE;
+
+DEFINE TABLE IF NOT EXISTS learning_answer SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS exam ON TABLE learning_answer TYPE record<learning_exam>;
+DEFINE FIELD IF NOT EXISTS question ON TABLE learning_answer TYPE record<learning_question>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE learning_answer TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS response ON TABLE learning_answer FLEXIBLE TYPE any;
+DEFINE FIELD IF NOT EXISTS is_correct ON TABLE learning_answer TYPE option<bool>;
+DEFINE FIELD IF NOT EXISTS score ON TABLE learning_answer TYPE option<number>;
+DEFINE FIELD IF NOT EXISTS feedback ON TABLE learning_answer TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS grading_details ON TABLE learning_answer FLEXIBLE TYPE option<object>;
+DEFINE FIELD IF NOT EXISTS created ON TABLE learning_answer TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE learning_answer TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_learning_answer_exam_question ON TABLE learning_answer FIELDS exam, question UNIQUE;
+
+DEFINE TABLE IF NOT EXISTS learning_mistake SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS notebook ON TABLE learning_mistake TYPE record<notebook>;
+DEFINE FIELD IF NOT EXISTS exam ON TABLE learning_mistake TYPE record<learning_exam>;
+DEFINE FIELD IF NOT EXISTS question ON TABLE learning_mistake TYPE record<learning_question>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE learning_mistake TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS topic_title ON TABLE learning_mistake TYPE string;
+DEFINE FIELD IF NOT EXISTS question_type ON TABLE learning_mistake TYPE string;
+DEFINE FIELD IF NOT EXISTS prompt ON TABLE learning_mistake TYPE string;
+DEFINE FIELD IF NOT EXISTS correct_answer ON TABLE learning_mistake FLEXIBLE TYPE any;
+DEFINE FIELD IF NOT EXISTS user_answer ON TABLE learning_mistake FLEXIBLE TYPE any;
+DEFINE FIELD IF NOT EXISTS analysis ON TABLE learning_mistake TYPE string;
+DEFINE FIELD IF NOT EXISTS solution_one ON TABLE learning_mistake TYPE string;
+DEFINE FIELD IF NOT EXISTS solution_two ON TABLE learning_mistake TYPE string;
+DEFINE FIELD IF NOT EXISTS reinforcement_question ON TABLE learning_mistake FLEXIBLE TYPE object;
+DEFINE FIELD IF NOT EXISTS status ON TABLE learning_mistake TYPE string DEFAULT "needs_review" ASSERT $value IN ["needs_review", "mastered"];
+DEFINE FIELD IF NOT EXISTS reinforcement_attempts ON TABLE learning_mistake TYPE int DEFAULT 0;
+DEFINE FIELD IF NOT EXISTS created ON TABLE learning_mistake TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE learning_mistake TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_learning_mistake_notebook ON TABLE learning_mistake FIELDS notebook, updated;
+DEFINE INDEX IF NOT EXISTS idx_learning_mistake_owner ON TABLE learning_mistake FIELDS owner;
+
+DEFINE TABLE IF NOT EXISTS reinforcement_attempt SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS mistake ON TABLE reinforcement_attempt TYPE record<learning_mistake>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE reinforcement_attempt TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS response ON TABLE reinforcement_attempt FLEXIBLE TYPE any;
+DEFINE FIELD IF NOT EXISTS is_correct ON TABLE reinforcement_attempt TYPE bool;
+DEFINE FIELD IF NOT EXISTS score ON TABLE reinforcement_attempt TYPE number;
+DEFINE FIELD IF NOT EXISTS feedback ON TABLE reinforcement_attempt TYPE string;
+DEFINE FIELD IF NOT EXISTS created ON TABLE reinforcement_attempt TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE reinforcement_attempt TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_reinforcement_attempt_mistake ON TABLE reinforcement_attempt FIELDS mistake, created;
+
+DEFINE TABLE IF NOT EXISTS learning_reflection SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS notebook ON TABLE learning_reflection TYPE record<notebook>;
+DEFINE FIELD IF NOT EXISTS owner ON TABLE learning_reflection TYPE option<record<app_user>>;
+DEFINE FIELD IF NOT EXISTS evidence ON TABLE learning_reflection TYPE array<string> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS patterns ON TABLE learning_reflection FLEXIBLE TYPE array<object> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS techniques ON TABLE learning_reflection FLEXIBLE TYPE array<object> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS action_plan ON TABLE learning_reflection FLEXIBLE TYPE array<object> DEFAULT [];
+DEFINE FIELD IF NOT EXISTS created ON TABLE learning_reflection TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS updated ON TABLE learning_reflection TYPE datetime DEFAULT time::now();
+DEFINE INDEX IF NOT EXISTS idx_learning_reflection_notebook ON TABLE learning_reflection FIELDS notebook UNIQUE;
+
+DEFINE EVENT IF NOT EXISTS notebook_learning_delete ON TABLE notebook WHEN ($after == NONE) THEN {
+    DELETE learning_topic WHERE notebook = $before.id;
+    DELETE learning_map WHERE notebook = $before.id;
+    DELETE learning_exam WHERE notebook = $before.id;
+    DELETE learning_question WHERE notebook = $before.id;
+    DELETE learning_mistake WHERE notebook = $before.id;
+    DELETE learning_reflection WHERE notebook = $before.id;
+};
+
